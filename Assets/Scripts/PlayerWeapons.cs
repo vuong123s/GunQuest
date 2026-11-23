@@ -6,8 +6,7 @@ public enum SlotKind
 {
     Gun,
     Melee,
-    Consumable,
-    Throwable
+    Consumable
 }
 
 [RequireComponent(typeof(PlayerShoot), typeof(PlayerMelee), typeof(PlayerMotor))]
@@ -40,7 +39,7 @@ public class PlayerWeapons : MonoBehaviour
     private ContractProgress progress = new ContractProgress();
     private Coroutine reloadRoutine;
     private float lastUseTime = -999f;
-    private static AudioClip healSound, throwSound;
+    private static AudioClip healSound;
 
     public int SelectedIndex { get; private set; } = -1;
     public int Count => slots.Length;
@@ -54,7 +53,7 @@ public class PlayerWeapons : MonoBehaviour
             if (Current == null) return 0;
             var k = GetKind(Current);
             if (k == SlotKind.Gun) return magazines != null && SelectedIndex < magazines.Length ? magazines[SelectedIndex] : 0;
-            return (k == SlotKind.Consumable || k == SlotKind.Throwable) ? Current.count : 0;
+            return k == SlotKind.Consumable ? Current.count : 0;
         }
     }
 
@@ -65,7 +64,7 @@ public class PlayerWeapons : MonoBehaviour
             if (Current == null) return 0;
             var k = GetKind(Current);
             if (k == SlotKind.Gun) return reserves != null && SelectedIndex < reserves.Length ? reserves[SelectedIndex] : 0;
-            return (k == SlotKind.Consumable || k == SlotKind.Throwable) ? Current.maxCount : 0;
+            return k == SlotKind.Consumable ? Current.maxCount : 0;
         }
     }
 
@@ -93,6 +92,7 @@ public class PlayerWeapons : MonoBehaviour
         shoot = GetComponent<PlayerShoot>(); melee = GetComponent<PlayerMelee>();
         motor = GetComponent<PlayerMotor>(); health = GetComponent<PlayerHealth>();
         magazines = new int[slots.Length]; reserves = new int[slots.Length];
+        progress = ContractProgress.Load();
         ResetAmmo();
     }
 
@@ -103,7 +103,7 @@ public class PlayerWeapons : MonoBehaviour
         if (index < 0 || index >= slots.Length) return 0;
         var k = GetKind(slots[index]);
         if (k == SlotKind.Melee) return 0;
-        if (k == SlotKind.Consumable || k == SlotKind.Throwable) return slots[index].count;
+        if (k == SlotKind.Consumable) return slots[index].count;
         return slots[index].automatic ? 30 + progress.magazineLevel * 5 : 12 + progress.magazineLevel * 2;
     }
 
@@ -118,7 +118,6 @@ public class PlayerWeapons : MonoBehaviour
                 reserves[i] = progress != null ? (slots[i].automatic ? progress.rifleAmmoReserve : progress.pistolAmmoReserve) : (slots[i].automatic ? 120 : 60);
             }
             else if (k == SlotKind.Consumable) slots[i].count = progress != null ? progress.healthPotionCount : 3;
-            else if (k == SlotKind.Throwable) slots[i].count = progress != null ? progress.grenadeCount : 3;
             else { magazines[i] = 0; reserves[i] = 0; }
         }
     }
@@ -133,6 +132,52 @@ public class PlayerWeapons : MonoBehaviour
         Changed?.Invoke();
     }
 
+    public void SyncPurchase(ContractProgress updatedProgress)
+    {
+        progress = updatedProgress;
+        int potionIdx = PotionSlotIndex;
+        if (potionIdx >= 0) slots[potionIdx].count = progress.healthPotionCount;
+
+        int pistolIdx = PistolSlotIndex;
+        if (pistolIdx >= 0 && reserves != null && pistolIdx < reserves.Length)
+            reserves[pistolIdx] = progress.pistolAmmoReserve;
+
+        int rifleIdx = RifleSlotIndex;
+        if (rifleIdx >= 0 && reserves != null && rifleIdx < reserves.Length)
+            reserves[rifleIdx] = progress.rifleAmmoReserve;
+
+        for (int i = 0; i < slots.Length; i++)
+        {
+            var k = GetKind(slots[i]);
+            if (k == SlotKind.Gun && magazines != null && i < magazines.Length)
+            {
+                magazines[i] = Mathf.Clamp(magazines[i], 0, Capacity(i));
+            }
+        }
+        if (Current != null) ConfigureCurrent();
+        Changed?.Invoke();
+    }
+
+    public int PistolSlotIndex
+    {
+        get
+        {
+            for (int i = 0; slots != null && i < slots.Length; i++)
+                if (slots[i] != null && GetKind(slots[i]) == SlotKind.Gun && !slots[i].automatic) return i;
+            return -1;
+        }
+    }
+
+    public int RifleSlotIndex
+    {
+        get
+        {
+            for (int i = 0; slots != null && i < slots.Length; i++)
+                if (slots[i] != null && GetKind(slots[i]) == SlotKind.Gun && slots[i].automatic) return i;
+            return -1;
+        }
+    }
+
     public int PotionSlotIndex
     {
         get
@@ -143,20 +188,23 @@ public class PlayerWeapons : MonoBehaviour
         }
     }
 
-    public int GrenadeSlotIndex
+    public int PotionCount => PotionSlotIndex >= 0 ? slots[PotionSlotIndex].count : (progress != null ? progress.healthPotionCount : 0);
+    public int PistolReserve
     {
         get
         {
-            for (int i = 0; slots != null && i < slots.Length; i++)
-                if (slots[i] != null && slots[i].kind == SlotKind.Throwable) return i;
-            return -1;
+            int idx = PistolSlotIndex;
+            return (reserves != null && idx >= 0 && idx < reserves.Length) ? reserves[idx] : (progress != null ? progress.pistolAmmoReserve : 0);
         }
     }
-
-    public int PotionCount => PotionSlotIndex >= 0 ? slots[PotionSlotIndex].count : (progress != null ? progress.healthPotionCount : 0);
-    public int GrenadeCount => GrenadeSlotIndex >= 0 ? slots[GrenadeSlotIndex].count : (progress != null ? progress.grenadeCount : 0);
-    public int PistolReserve => (reserves != null && reserves.Length > 0) ? reserves[0] : (progress != null ? progress.pistolAmmoReserve : 0);
-    public int RifleReserve => (reserves != null && reserves.Length > 1) ? reserves[1] : (progress != null ? progress.rifleAmmoReserve : 0);
+    public int RifleReserve
+    {
+        get
+        {
+            int idx = RifleSlotIndex;
+            return (reserves != null && idx >= 0 && idx < reserves.Length) ? reserves[idx] : (progress != null ? progress.rifleAmmoReserve : 0);
+        }
+    }
 
     private void ConfigureCurrent()
     {
@@ -185,7 +233,6 @@ public class PlayerWeapons : MonoBehaviour
 
         var k = GetKind(Current);
         if (k == SlotKind.Consumable) return UseConsumable();
-        if (k == SlotKind.Throwable) return ThrowItem();
         if (k == SlotKind.Gun)
         {
             if (Ammo <= 0) { Reload(); return false; }
@@ -224,7 +271,11 @@ public class PlayerWeapons : MonoBehaviour
         }
 
         Current.count--;
-        if (progress != null) progress.healthPotionCount = Current.count;
+        if (progress != null)
+        {
+            progress.healthPotionCount = Current.count;
+            progress.Save();
+        }
 
         GameObject vfxPrefab = Current.itemPrefab != null ? Current.itemPrefab : Resources.Load<GameObject>("VFX/vfx_Heal_01");
         if (vfxPrefab != null)
@@ -235,46 +286,6 @@ public class PlayerWeapons : MonoBehaviour
 
         PlayHealSound();
         StatusMessage?.Invoke("+" + Mathf.CeilToInt(healAmount) + " HP", new Color(0.2f, 1f, 0.5f));
-        motor.PlayMeleeAnimation();
-        Changed?.Invoke();
-        Attacked?.Invoke();
-        return true;
-    }
-
-    private bool ThrowItem()
-    {
-        if (Current.count <= 0)
-        {
-            StatusMessage?.Invoke("Đã hết lựu đạn!", new Color(1f, 0.4f, 0.4f));
-            return false;
-        }
-        if (Time.time - lastUseTime < Current.cooldown) return false;
-        lastUseTime = Time.time;
-
-        Current.count--;
-        if (progress != null) progress.grenadeCount = Current.count;
-
-        Camera cam = Camera.main;
-        Vector3 camPos = cam != null ? cam.transform.position : transform.position + Vector3.up * 1.5f;
-        Vector3 camFwd = cam != null ? cam.transform.forward : transform.forward;
-        Vector3 camRight = cam != null ? cam.transform.right : transform.right;
-
-        Vector3 spawnPos = camPos + camFwd * 0.55f + camRight * 0.18f - Vector3.up * 0.1f;
-        Vector3 throwVel = camFwd * 18f + Vector3.up * 3.5f + (motor != null ? motor.Velocity * 0.35f : Vector3.zero);
-
-        if (Current.itemPrefab != null)
-        {
-            GameObject g = Instantiate(Current.itemPrefab, spawnPos, UnityEngine.Random.rotation);
-            var rb = g.GetComponent<Rigidbody>();
-            if (rb != null)
-            {
-                rb.linearVelocity = throwVel;
-                rb.angularVelocity = UnityEngine.Random.insideUnitSphere * 14f;
-            }
-            g.GetComponent<GrenadeProjectile>()?.Initialize(null, Current.damage > 0 ? Current.damage : 120f, Current.range > 0 ? Current.range : 6.5f);
-        }
-
-        PlayThrowSound();
         motor.PlayMeleeAnimation();
         Changed?.Invoke();
         Attacked?.Invoke();
@@ -306,33 +317,6 @@ public class PlayerWeapons : MonoBehaviour
         return clip;
     }
 
-    private static void PlayThrowSound()
-    {
-        if (throwSound == null) throwSound = CreateThrowSound();
-        float vol = GameSettings.Instance != null ? GameSettings.Instance.sfxVolume : 0.85f;
-        AudioSource.PlayClipAtPoint(throwSound, Camera.main != null ? Camera.main.transform.position : Vector3.zero, vol);
-    }
-
-    private static AudioClip CreateThrowSound()
-    {
-        const int sampleRate = 44100;
-        const float duration = 0.22f;
-        int sampleCount = Mathf.CeilToInt(sampleRate * duration);
-        float[] samples = new float[sampleCount];
-        var rng = new System.Random(1337);
-        for (int i = 0; i < sampleCount; i++)
-        {
-            float t = i / (float)sampleRate;
-            float env = Mathf.Sin(Mathf.PI * (t / duration));
-            float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
-            float whoosh = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(220f, 110f, t) * t);
-            samples[i] = (noise * 0.35f + whoosh * 0.65f) * env * 0.6f;
-        }
-        AudioClip clip = AudioClip.Create("ThrowSound", sampleCount, 1, sampleRate, false);
-        clip.SetData(samples, 0);
-        return clip;
-    }
-
     public bool QuickMelee()
     {
         if (Current != null && Current.melee) return Attack();
@@ -358,9 +342,18 @@ public class PlayerWeapons : MonoBehaviour
         if (health == null || !health.IsDead)
         {
             int amount = Mathf.Min(Capacity(index) - magazines[index], reserves[index]);
-            magazines[index] += amount; reserves[index] -= amount;
+            magazines[index] += amount;
+            reserves[index] -= amount;
+            if (progress != null)
+            {
+                if (slots[index].automatic) progress.rifleAmmoReserve = reserves[index];
+                else progress.pistolAmmoReserve = reserves[index];
+                progress.Save();
+            }
         }
-        IsReloading = false; reloadRoutine = null;
+        IsReloading = false;
+        reloadRoutine = null;
+        Changed?.Invoke();
     }
 
     private void CancelReload()

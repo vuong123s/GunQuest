@@ -64,6 +64,8 @@ public class ContractGame : MonoBehaviour
         player = Object.FindFirstObjectByType<PlayerHealth>();
         input = player != null ? player.GetComponent<InputManager>() : null;
         if (contractTarget != null) contractTarget.Died += OnTargetDied;
+        var weapons = player != null ? player.GetComponent<PlayerWeapons>() : null;
+        if (weapons != null) weapons.SyncPurchase(Progress);
         ui = gameObject.AddComponent<ContractUI>();
         ui.Initialize(this, player);
         SetPhase(Phase.Board);
@@ -198,7 +200,7 @@ public class ContractGame : MonoBehaviour
     {
         if (!success) return false;
         Progress.Save();
-        player?.GetComponent<PlayerWeapons>()?.ApplyProgress(Progress);
+        player?.GetComponent<PlayerWeapons>()?.SyncPurchase(Progress);
         return true;
     }
 
@@ -206,7 +208,6 @@ public class ContractGame : MonoBehaviour
     public bool BuyPistolAmmo() => State == Phase.Board && ApplyPurchase(Progress.TryBuyPistolAmmo());
     public bool BuyRifleAmmo() => State == Phase.Board && ApplyPurchase(Progress.TryBuyRifleAmmo());
     public bool BuyPotion() => State == Phase.Board && ApplyPurchase(Progress.TryBuyPotion());
-    public bool BuyGrenade() => State == Phase.Board && ApplyPurchase(Progress.TryBuyGrenade());
 
     private void Fail(string reason) { FailureReason = reason; SetPhase(Phase.Lost); }
     private void SetPhase(Phase phase)

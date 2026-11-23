@@ -31,7 +31,7 @@ public class ContractUI : MonoBehaviour
     private Sprite spriteBtnNormal, spriteBtnPressed, spriteFocus;
     private Sprite spriteProgressBg, spriteBarGreen, spriteBarFillRed, spriteBarFillGold;
     private Sprite spriteHeart, spriteInfo, spriteCoin, spriteStar;
-    private Sprite spriteIconPistol, spriteIconRifle, spriteIconBat, spriteIconPotion, spriteIconBomb;
+    private Sprite spriteIconPistol, spriteIconRifle, spriteIconBat, spriteIconPotion;
 
     private GameObject hud, menu, shop, summary, boardBody, settingsPanel, aboutDialog, upgradesGroup, suppliesGroup;
     private bool boardSettingsOpen, showingSuppliesTab, lastTabSupplies;
@@ -52,8 +52,8 @@ public class ContractUI : MonoBehaviour
     private TMP_Text currentGear, summaryMission, summaryGear, damageValue, damagePrice, magazineValue, magazinePrice;
     private TMP_Text shopTabUpgradeText, shopTabSupplyText, map1BtnText, map2BtnText;
     private Button shopTabUpgradeBtn, shopTabSupplyBtn, map1Btn, map2Btn;
-    private Button buyPotionBtn, buyGrenadeBtn, buyPistolAmmoBtn, buyRifleAmmoBtn;
-    private TMP_Text potionCountText, potionPriceText, grenadeCountText, grenadePriceText;
+    private Button buyPotionBtn, buyPistolAmmoBtn, buyRifleAmmoBtn;
+    private TMP_Text potionCountText, potionPriceText;
     private TMP_Text pistolAmmoCountText, pistolAmmoPriceText, rifleAmmoCountText, rifleAmmoPriceText;
     private Image healthFill, healthChip, missionStripe;
     private Button start, resume, retry, pausedRetry, board, damageUpgrade, magazineUpgrade;
@@ -62,7 +62,7 @@ public class ContractUI : MonoBehaviour
     private ContractGame.Phase menuPhase = (ContractGame.Phase)(-1);
     private int selectedMapIndex, lastSelectedMap = -1;
     private int lastCredits = -1, lastDamage = -1, lastMagazine = -1, lastCompleted = -1;
-    private int lastPotionCount = -1, lastGrenadeCount = -1, lastPistolAmmo = -1, lastRifleAmmo = -1;
+    private int lastPotionCount = -1, lastPistolAmmo = -1, lastRifleAmmo = -1;
 
     public void Initialize(ContractGame owner, PlayerHealth player)
     {
@@ -111,7 +111,6 @@ public class ContractUI : MonoBehaviour
         spriteIconRifle = LoadSprite("icon_rifle");
         spriteIconBat = LoadSprite("icon_bat");
         spriteIconPotion = LoadSprite("icon_potion");
-        spriteIconBomb = LoadSprite("icon_bomb");
     }
 
     private Sprite LoadSprite(string path) => Resources.Load<Sprite>("PixelUI/" + path) ?? whiteSprite;
@@ -174,10 +173,9 @@ public class ContractUI : MonoBehaviour
         currentGear = Label(upgradesGroup.transform, "CurrentGear", "", new Vector2(24, -308), new Vector2(348, 64), 16, Muted);
 
         suppliesGroup = Group("SuppliesGroup", shop.transform);
-        buyPotionBtn = SupplyItemAt(suppliesGroup.transform, "BuyPotion", "BÌNH MÁU (+50 HP)", -64, spriteIconPotion, () => { game.BuyPotion(); Refresh(); }, out potionCountText, out potionPriceText);
-        buyGrenadeBtn = SupplyItemAt(suppliesGroup.transform, "BuyGrenade", "LỰU ĐẠN NỔ (120 DMG)", -140, spriteIconBomb, () => { game.BuyGrenade(); Refresh(); }, out grenadeCountText, out grenadePriceText);
-        buyPistolAmmoBtn = SupplyItemAt(suppliesGroup.transform, "BuyPistolAmmo", "ĐẠN SÚNG LỤC (+30)", -216, spriteIconPistol, () => { game.BuyPistolAmmo(); Refresh(); }, out pistolAmmoCountText, out pistolAmmoPriceText);
-        buyRifleAmmoBtn = SupplyItemAt(suppliesGroup.transform, "BuyRifleAmmo", "ĐẠN SÚNG TRƯỜNG (+60)", -292, spriteIconRifle, () => { game.BuyRifleAmmo(); Refresh(); }, out rifleAmmoCountText, out rifleAmmoPriceText);
+        buyPotionBtn = SupplyItemAt(suppliesGroup.transform, "BuyPotion", "BÌNH MÁU (+50 HP)", -70, spriteIconPotion, () => { game.BuyPotion(); Refresh(); }, out potionCountText, out potionPriceText);
+        buyPistolAmmoBtn = SupplyItemAt(suppliesGroup.transform, "BuyPistolAmmo", "ĐẠN SÚNG LỤC (+30)", -170, spriteIconPistol, () => { game.BuyPistolAmmo(); Refresh(); }, out pistolAmmoCountText, out pistolAmmoPriceText);
+        buyRifleAmmoBtn = SupplyItemAt(suppliesGroup.transform, "BuyRifleAmmo", "ĐẠN SÚNG TRƯỜNG (+60)", -270, spriteIconRifle, () => { game.BuyRifleAmmo(); Refresh(); }, out rifleAmmoCountText, out rifleAmmoPriceText);
         SetShopTab(false);
 
         summary = Group("RunSummary", side.transform);
@@ -192,7 +190,7 @@ public class ContractUI : MonoBehaviour
 
         Image(shell, "FooterLine", Line, new Vector2(0, -581), new Vector2(1120, 1), TopLeft);
         var help = Label(shell, "Controls",
-            "WASD  Di chuyển     •     Chuột trái  Bắn / Dùng     •     R  Nạp đạn     •     1–5 / Cuộn chuột  Đổi trang bị\nEnter  Mở Bảng Nhiệm Vụ & Cửa Hàng     •     Esc  Cài đặt & Tạm dừng",
+            "WASD  Di chuyển     •     Chuột trái  Bắn / Dùng     •     R  Nạp đạn     •     1–4 / Cuộn chuột  Đổi trang bị\nEnter  Mở Bảng Nhiệm Vụ & Cửa Hàng     •     Esc  Cài đặt & Tạm dừng",
             new Vector2(0, -597), new Vector2(1120, 43), 16, Muted);
         help.alignment = TextAlignmentOptions.Top;
     }
@@ -676,11 +674,11 @@ public class ContractUI : MonoBehaviour
         {
             ammoValue.text = "—"; reserveValue.text = ""; ammoHint.text = "CẬN CHIẾN"; ammoValue.color = White;
         }
-        else if (kind == SlotKind.Consumable || kind == SlotKind.Throwable)
+        else if (kind == SlotKind.Consumable)
         {
             ammoValue.text = weapon.count.ToString();
             reserveValue.text = "/ " + weapon.maxCount;
-            ammoHint.text = kind == SlotKind.Consumable ? "[CHUỘT TRÁI]  HỒI 50 HP" : "[CHUỘT TRÁI]  NÉM BOM (SÁT THƯƠNG AOE)";
+            ammoHint.text = "[CHUỘT TRÁI]  HỒI 50 HP";
             ammoValue.color = weapon.count <= 1 ? Accent : White;
         }
         else
@@ -702,7 +700,7 @@ public class ContractUI : MonoBehaviour
             if (slotCounts != null && i < slotCounts.Length && slotCounts[i] != null)
             {
                 var k = weapons.GetKind(i);
-                if (k == SlotKind.Consumable || k == SlotKind.Throwable)
+                if (k == SlotKind.Consumable)
                 {
                     int c = weapons.GetCount(i);
                     slotCounts[i].text = "x" + c;
@@ -724,9 +722,8 @@ public class ContractUI : MonoBehaviour
             if (label.Contains("rifle") || label.Contains("trường") || label.Contains("súng")) return spriteIconRifle;
             if (label.Contains("bat") || label.Contains("gậy")) return spriteIconBat;
             if (label.Contains("potion") || label.Contains("máu") || label.Contains("bình") || label.Contains("heal")) return spriteIconPotion;
-            if (label.Contains("bomb") || label.Contains("bom") || label.Contains("lựu đạn") || label.Contains("grenade")) return spriteIconBomb;
         }
-        return index switch { 0 => spriteIconPistol, 1 => spriteIconRifle, 2 => spriteIconBat, 3 => spriteIconPotion, _ => spriteIconBomb };
+        return index switch { 0 => spriteIconPistol, 1 => spriteIconRifle, 2 => spriteIconBat, _ => spriteIconPotion };
     }
 
     private void RefreshMenu()
@@ -748,19 +745,18 @@ public class ContractUI : MonoBehaviour
         if (showSettings) { RefreshSettingsUI(isPaused); return; }
 
         int curPotion = weapons != null ? weapons.PotionCount : p.healthPotionCount;
-        int curGrenade = weapons != null ? weapons.GrenadeCount : p.grenadeCount;
         int curPistol = weapons != null ? weapons.PistolReserve : p.pistolAmmoReserve;
         int curRifle = weapons != null ? weapons.RifleReserve : p.rifleAmmoReserve;
 
         if (menuPhase == state && lastCredits == p.credits && lastDamage == p.damageLevel &&
             lastMagazine == p.magazineLevel && lastCompleted == p.completedContracts &&
-            lastPotionCount == curPotion && lastGrenadeCount == curGrenade &&
+            lastPotionCount == curPotion &&
             lastPistolAmmo == curPistol && lastRifleAmmo == curRifle &&
             lastTabSupplies == showingSuppliesTab && lastSelectedMap == selectedMapIndex) return;
 
         menuPhase = state; lastCredits = p.credits; lastDamage = p.damageLevel;
         lastMagazine = p.magazineLevel; lastCompleted = p.completedContracts;
-        lastPotionCount = curPotion; lastGrenadeCount = curGrenade;
+        lastPotionCount = curPotion;
         lastPistolAmmo = curPistol; lastRifleAmmo = curRifle;
         lastTabSupplies = showingSuppliesTab; lastSelectedMap = selectedMapIndex;
 
@@ -875,7 +871,6 @@ public class ContractUI : MonoBehaviour
     {
         var p = game.Progress;
         RefreshSupplyItem(buyPotionBtn, potionCountText, potionPriceText, weapons != null ? weapons.PotionCount : p.healthPotionCount, ContractProgress.MaxPotions, ContractProgress.CostPotion, "Đang có");
-        RefreshSupplyItem(buyGrenadeBtn, grenadeCountText, grenadePriceText, weapons != null ? weapons.GrenadeCount : p.grenadeCount, ContractProgress.MaxGrenades, ContractProgress.CostGrenade, "Đang có");
         RefreshSupplyItem(buyPistolAmmoBtn, pistolAmmoCountText, pistolAmmoPriceText, weapons != null ? weapons.PistolReserve : p.pistolAmmoReserve, ContractProgress.MaxPistolReserve, ContractProgress.CostPistolAmmo, "Dự trữ");
         RefreshSupplyItem(buyRifleAmmoBtn, rifleAmmoCountText, rifleAmmoPriceText, weapons != null ? weapons.RifleReserve : p.rifleAmmoReserve, ContractProgress.MaxRifleReserve, ContractProgress.CostRifleAmmo, "Dự trữ");
     }

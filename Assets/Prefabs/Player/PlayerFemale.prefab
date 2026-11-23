@@ -296,13 +296,11 @@ MonoBehaviour:
   sprintSpeed: 8
   gravity: -9.8
   jumpHeight: 2
-  rotationSharpness: 16
   crouchHeight: 1
   standingHeight: 2
   crouchDuration: 1
   characterAnimator: {fileID: 6819990633950890741}
   animationDampTime: 0.1
-  actionFadeDuration: 0.08
 --- !u!114 &7143753118848273969
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -408,6 +406,7 @@ MonoBehaviour:
   targetCamera: {fileID: 0}
   weaponCamera: {fileID: 0}
   animatedArmsOffset: {x: -0.1, y: -0.8, z: 0.55}
+  showVirtualArms: 0
 --- !u!114 &8948269287589054799
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -481,18 +480,6 @@ MonoBehaviour:
     damage: 50
     cooldown: 1
     range: 0
-  - label: "L\u1EF1u \u0110\u1EA1n"
-    model: {fileID: 7967958157430497363}
-    muzzle: {fileID: 0}
-    melee: 0
-    automatic: 0
-    kind: 3
-    count: 3
-    maxCount: 5
-    itemPrefab: {fileID: 6808266066337623606, guid: 6a1f02008c9193648894bd9c556375b0, type: 3}
-    damage: 120
-    cooldown: 1.2
-    range: 6.5
   startingSlot: 0
 --- !u!114 &7606534918219770299
 MonoBehaviour:
@@ -795,11 +782,6 @@ PrefabInstance:
 --- !u!4 &6943287364223420082 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8223494285600649112, guid: dfe1950fc6c44e8468c8679f4cc9ab19, type: 3}
-  m_PrefabInstance: {fileID: 1316242315610728746}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &7967958157430497363 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 8995910379519510905, guid: dfe1950fc6c44e8468c8679f4cc9ab19, type: 3}
   m_PrefabInstance: {fileID: 1316242315610728746}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2453949577312480766

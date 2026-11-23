@@ -5,7 +5,7 @@ using InputActions = GunQuest.Input.PlayerInput;
 [RequireComponent(typeof(PlayerMotor))]
 public class InputManager : MonoBehaviour
 {
-    private static readonly Key[] SlotKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5 };
+    private static readonly Key[] SlotKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4 };
 
     private InputActions input;
     private InputActions.OnFootActions onFoot;
