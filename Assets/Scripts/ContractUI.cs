@@ -42,10 +42,10 @@ public class ContractUI : MonoBehaviour
     private bool boardSettingsOpen, showingSuppliesTab, lastTabSupplies;
     public bool IsAboutOpen => aboutDialog != null && aboutDialog.activeSelf;
 
-    private Slider masterSlider, sfxSlider, sensSlider, fovSlider;
-    private TMP_Text masterValText, sfxValText, sensValText, fovValText, invertYText, qualityText, fullscreenText, pauseHeaderBadge;
+    private Slider masterSlider, sensSlider, fovSlider;
+    private TMP_Text masterValText, sensValText, fovValText, invertYText, fullscreenText, pauseHeaderBadge;
     private UIImage invertYBg;
-    private Button settingsBoardBtn, aboutBoardBtn, settingsAboutBoard, settingsAboutPause;
+    private Button settingsBoardBtn, aboutBoardBtn;
     private Button settingsResume, settingsRetry, settingsBoard, settingsQuit, settingsClose, settingsReset;
 
     private RectTransform shell, objectivePanel, slotStrip, healthPanel, ammoPanel, exitPanel, hudWalletPanel;
@@ -215,64 +215,49 @@ public class ContractUI : MonoBehaviour
         pauseHeaderBadge = Label(settingsPanel.transform, "HeaderBadge", "CÀI ĐẶT TRÒ CHƠI", new Vector2(0, -2), new Vector2(1120, 26), 16, Accent, true);
         pauseHeaderBadge.alignment = TextAlignmentOptions.Center;
 
-        var leftCard = SlicedImage(settingsPanel.transform, "LeftCard", spritePanel, Color.white, new Vector2(0, -28), new Vector2(545, 372), TopLeft, 0.5f);
-        SlicedImage(leftCard.transform, "Inset", spritePanelInset, new Color(0.12f, 0.1f, 0.08f, 0.5f), new Vector2(8, -8), new Vector2(529, 356), TopLeft, 0.5f);
-        IconImage(leftCard.transform, "Icon", spriteInfo, Mint, new Vector2(18, -14), new Vector2(20, 20), TopLeft);
-        Label(leftCard.transform, "Title", "ÂM THANH & ĐIỀU KHIỂN", new Vector2(46, -14), new Vector2(470, 24), 18, Mint, true);
-        Image(leftCard.transform, "Divider", Line, new Vector2(16, -40), new Vector2(513, 1), TopLeft);
+        var leftCard = SlicedImage(settingsPanel.transform, "LeftCard", spritePanel, Color.white, new Vector2(0, -34), new Vector2(545, 320), TopLeft, 0.5f);
+        SlicedImage(leftCard.transform, "Inset", spritePanelInset, new Color(0.12f, 0.1f, 0.08f, 0.5f), new Vector2(8, -8), new Vector2(529, 304), TopLeft, 0.5f);
+        Label(leftCard.transform, "Title", "ÂM THANH & ĐIỀU KHIỂN", new Vector2(20, -14), new Vector2(505, 24), 18, Mint, true);
+        Image(leftCard.transform, "Divider", Line, new Vector2(16, -42), new Vector2(513, 1), TopLeft);
 
-        Label(leftCard.transform, "MasterVolLabel", "ÂM LƯỢNG TỔNG", new Vector2(20, -50), new Vector2(280, 24), 16, White, true);
-        masterValText = Label(leftCard.transform, "MasterVolVal", "100%", new Vector2(340, -50), new Vector2(175, 24), 16, Accent, true);
+        Label(leftCard.transform, "MasterVolLabel", "ÂM LƯỢNG", new Vector2(20, -58), new Vector2(280, 24), 16, White, true);
+        masterValText = Label(leftCard.transform, "MasterVolVal", "100%", new Vector2(340, -58), new Vector2(185, 24), 16, Accent, true);
         masterValText.alignment = TextAlignmentOptions.Right;
-        masterSlider = CreatePixelSlider(leftCard.transform, "MasterSlider", 0f, 1f, 1f, new Vector2(20, -78), new Vector2(505, 26), OnMasterSliderChanged);
+        masterSlider = CreatePixelSlider(leftCard.transform, "MasterSlider", 0f, 1f, 1f, new Vector2(20, -90), new Vector2(505, 24), OnMasterSliderChanged);
 
-        Label(leftCard.transform, "SfxVolLabel", "ÂM LƯỢNG HIỆU ỨNG (SFX)", new Vector2(20, -116), new Vector2(280, 24), 16, White, true);
-        sfxValText = Label(leftCard.transform, "SfxVolVal", "80%", new Vector2(340, -116), new Vector2(175, 24), 16, Accent, true);
-        sfxValText.alignment = TextAlignmentOptions.Right;
-        sfxSlider = CreatePixelSlider(leftCard.transform, "SfxSlider", 0f, 1f, 0.8f, new Vector2(20, -144), new Vector2(505, 26), OnSfxSliderChanged);
-
-        Label(leftCard.transform, "SensLabel", "ĐỘ NHẠY CHUỘT", new Vector2(20, -182), new Vector2(250, 24), 16, White, true);
-        sensValText = Label(leftCard.transform, "SensVal", "1.0x (0.12)", new Vector2(300, -182), new Vector2(215, 24), 16, Accent, true);
+        Label(leftCard.transform, "SensLabel", "ĐỘ NHẠY CHUỘT", new Vector2(20, -140), new Vector2(280, 24), 16, White, true);
+        sensValText = Label(leftCard.transform, "SensVal", "1.0x", new Vector2(340, -140), new Vector2(185, 24), 16, Accent, true);
         sensValText.alignment = TextAlignmentOptions.Right;
-        sensSlider = CreatePixelSlider(leftCard.transform, "SensSlider", 0.02f, 0.36f, 0.12f, new Vector2(20, -210), new Vector2(505, 26), OnSensitivitySliderChanged);
+        sensSlider = CreatePixelSlider(leftCard.transform, "SensSlider", 0.02f, 0.36f, 0.12f, new Vector2(20, -172), new Vector2(505, 24), OnSensitivitySliderChanged);
 
-        Label(leftCard.transform, "InvertLabel", "ĐẢO TRỤC CHUỘT Y", new Vector2(20, -260), new Vector2(270, 36), 16, White, true);
-        var invertBtn = ButtonAt(leftCard.transform, "InvertBtn", "", new Vector2(300, -256), new Vector2(225, 42), Tile, White, ToggleInvertY, 15);
+        Label(leftCard.transform, "InvertLabel", "ĐẢO TRỤC CHUỘT Y", new Vector2(20, -234), new Vector2(270, 28), 16, White, true);
+        var invertBtn = ButtonAt(leftCard.transform, "InvertBtn", "", new Vector2(300, -226), new Vector2(225, 44), Tile, White, ToggleInvertY, 15);
         invertYBg = invertBtn.GetComponent<UIImage>();
         invertYText = invertBtn.GetComponentInChildren<TMP_Text>();
 
-        var rightCard = SlicedImage(settingsPanel.transform, "RightCard", spritePanel, Color.white, new Vector2(575, -28), new Vector2(545, 372), TopLeft, 0.5f);
-        SlicedImage(rightCard.transform, "Inset", spritePanelInset, new Color(0.12f, 0.1f, 0.08f, 0.5f), new Vector2(8, -8), new Vector2(529, 356), TopLeft, 0.5f);
-        IconImage(rightCard.transform, "Icon", spriteStar, Mint, new Vector2(18, -14), new Vector2(20, 20), TopLeft);
-        Label(rightCard.transform, "Title", "HÌNH ẢNH & HIỂN THỊ", new Vector2(46, -14), new Vector2(470, 24), 18, Mint, true);
-        Image(rightCard.transform, "Divider", Line, new Vector2(16, -40), new Vector2(513, 1), TopLeft);
+        var rightCard = SlicedImage(settingsPanel.transform, "RightCard", spritePanel, Color.white, new Vector2(575, -34), new Vector2(545, 320), TopLeft, 0.5f);
+        SlicedImage(rightCard.transform, "Inset", spritePanelInset, new Color(0.12f, 0.1f, 0.08f, 0.5f), new Vector2(8, -8), new Vector2(529, 304), TopLeft, 0.5f);
+        Label(rightCard.transform, "Title", "HÌNH ẢNH & HIỂN THỊ", new Vector2(20, -14), new Vector2(505, 24), 18, Mint, true);
+        Image(rightCard.transform, "Divider", Line, new Vector2(16, -42), new Vector2(513, 1), TopLeft);
 
-        Label(rightCard.transform, "FovLabel", "GÓC NHÌN (FIELD OF VIEW)", new Vector2(20, -50), new Vector2(280, 24), 16, White, true);
-        fovValText = Label(rightCard.transform, "FovVal", "75°", new Vector2(340, -50), new Vector2(175, 24), 16, Accent, true);
+        Label(rightCard.transform, "FovLabel", "GÓC NHÌN (FOV)", new Vector2(20, -58), new Vector2(280, 24), 16, White, true);
+        fovValText = Label(rightCard.transform, "FovVal", "75°", new Vector2(340, -58), new Vector2(185, 24), 16, Accent, true);
         fovValText.alignment = TextAlignmentOptions.Right;
-        fovSlider = CreatePixelSlider(rightCard.transform, "FovSlider", 60f, 105f, 75f, new Vector2(20, -78), new Vector2(505, 26), OnFOVSliderChanged);
+        fovSlider = CreatePixelSlider(rightCard.transform, "FovSlider", 60f, 105f, 75f, new Vector2(20, -90), new Vector2(505, 24), OnFOVSliderChanged);
 
-        Label(rightCard.transform, "QualityLabel", "CHẤT LƯỢNG ĐỒ HỌA", new Vector2(20, -122), new Vector2(260, 24), 16, White, true);
-        var qualityBtn = ButtonAt(rightCard.transform, "QualityBtn", "", new Vector2(295, -116), new Vector2(230, 42), Tile, Mint, CycleQuality, 15);
-        qualityText = qualityBtn.GetComponentInChildren<TMP_Text>();
-
-        Label(rightCard.transform, "ScreenLabel", "CHẾ ĐỘ MÀN HÌNH", new Vector2(20, -176), new Vector2(260, 24), 16, White, true);
-        var screenBtn = ButtonAt(rightCard.transform, "ScreenBtn", "", new Vector2(295, -170), new Vector2(230, 42), Tile, White, ToggleFullscreen, 15);
+        Label(rightCard.transform, "ScreenLabel", "CHẾ ĐỘ MÀN HÌNH", new Vector2(20, -150), new Vector2(260, 28), 16, White, true);
+        var screenBtn = ButtonAt(rightCard.transform, "ScreenBtn", "", new Vector2(295, -142), new Vector2(230, 44), Tile, White, ToggleFullscreen, 15);
         fullscreenText = screenBtn.GetComponentInChildren<TMP_Text>();
 
-        Image(rightCard.transform, "Divider3", Line, new Vector2(16, -226), new Vector2(513, 1), TopLeft);
-        settingsReset = ButtonAt(rightCard.transform, "ResetBtn", "MẶC ĐỊNH", new Vector2(20, -244), new Vector2(235, 44), Tile, White, ResetSettingsToDefaults, 15);
-        ButtonAt(rightCard.transform, "AboutSettingBtn", "ABOUT (TÁC GIẢ)", new Vector2(275, -244), new Vector2(250, 44), Tile, Accent, OpenAbout, 15);
-        Label(rightCard.transform, "AutoSaveNote", "Cài đặt được áp dụng tức thì & lưu tự động.", new Vector2(20, -300), new Vector2(505, 22), 14, Mint);
+        Image(rightCard.transform, "Divider3", Line, new Vector2(16, -206), new Vector2(513, 1), TopLeft);
+        settingsReset = ButtonAt(rightCard.transform, "ResetBtn", "KHÔI PHỤC MẶC ĐỊNH", new Vector2(20, -226), new Vector2(505, 44), Tile, White, ResetSettingsToDefaults, 16);
 
-        settingsResume = ButtonAt(settingsPanel.transform, "ResumeAction", "TIẾP TỤC (ESC)   ▶", new Vector2(0, -412), new Vector2(260, 56), Accent, Ink, () => game.Resume(), 20);
-        settingsRetry = ButtonAt(settingsPanel.transform, "RetryAction", "CHƠI LẠI", new Vector2(275, -412), new Vector2(165, 56), Tile, White, () => game.Retry(), 18);
-        settingsBoard = ButtonAt(settingsPanel.transform, "BoardAction", "VỀ BẢNG NHIỆM VỤ", new Vector2(455, -412), new Vector2(245, 56), Tile, White, () => game.ReturnToBoard(), 18);
-        settingsAboutPause = ButtonAt(settingsPanel.transform, "AboutPauseAction", "ABOUT", new Vector2(715, -412), new Vector2(165, 56), Tile, Mint, OpenAbout, 18);
-        settingsQuit = ButtonAt(settingsPanel.transform, "QuitAction", "THOÁT GAME", new Vector2(895, -412), new Vector2(225, 56), Tile, Danger, () => game.Quit(), 18);
+        settingsResume = ButtonAt(settingsPanel.transform, "ResumeAction", "TIẾP TỤC (ESC)   ▶", new Vector2(0, -390), new Vector2(300, 56), Accent, Ink, () => game.Resume(), 20);
+        settingsRetry = ButtonAt(settingsPanel.transform, "RetryAction", "CHƠI LẠI", new Vector2(320, -390), new Vector2(220, 56), Tile, White, () => game.Retry(), 18);
+        settingsBoard = ButtonAt(settingsPanel.transform, "BoardAction", "VỀ BẢNG NHIỆM VỤ", new Vector2(560, -390), new Vector2(300, 56), Tile, White, () => game.ReturnToBoard(), 18);
+        settingsQuit = ButtonAt(settingsPanel.transform, "QuitAction", "THOÁT GAME", new Vector2(880, -390), new Vector2(240, 56), Tile, Danger, () => game.Quit(), 18);
 
-        settingsClose = ButtonAt(settingsPanel.transform, "CloseAction", "LƯU & ĐÓNG CÀI ĐẶT (ESC)", new Vector2(0, -412), new Vector2(360, 56), Accent, Ink, ToggleSettingsFromBoard, 22);
-        settingsAboutBoard = ButtonAt(settingsPanel.transform, "AboutBoardAction", "ABOUT (NHÓM TÁC GIẢ)", new Vector2(380, -412), new Vector2(260, 56), Tile, Mint, OpenAbout, 18);
+        settingsClose = ButtonAt(settingsPanel.transform, "CloseAction", "ĐÓNG CÀI ĐẶT (ESC)", new Vector2(0, -390), new Vector2(320, 56), Accent, Ink, ToggleSettingsFromBoard, 20);
         settingsPanel.SetActive(false);
     }
 
@@ -352,6 +337,7 @@ public class ContractUI : MonoBehaviour
         handleArea.offsetMin = new Vector2(8, 0); handleArea.offsetMax = new Vector2(-8, 0);
 
         var handle = SlicedImage(handleArea, "Handle", spriteBtnNormal, Color.white, Vector2.zero, new Vector2(16, size.y + 4), new Vector2(0.5f, 0.5f), 0.5f);
+        handle.rectTransform.pivot = new Vector2(0.5f, 0.5f);
         handle.raycastTarget = true;
 
         var slider = sliderGo.GetComponent<Slider>();
@@ -380,15 +366,10 @@ public class ContractUI : MonoBehaviour
             masterSlider.SetValueWithoutNotify(s.masterVolume);
             masterValText.text = Mathf.RoundToInt(s.masterVolume * 100f) + "%";
         }
-        if (sfxSlider != null)
-        {
-            sfxSlider.SetValueWithoutNotify(s.sfxVolume);
-            sfxValText.text = Mathf.RoundToInt(s.sfxVolume * 100f) + "%";
-        }
         if (sensSlider != null)
         {
             sensSlider.SetValueWithoutNotify(s.mouseSensitivity);
-            sensValText.text = (s.mouseSensitivity / 0.12f).ToString("0.0") + "x (" + s.mouseSensitivity.ToString("0.00") + ")";
+            sensValText.text = (s.mouseSensitivity / 0.12f).ToString("0.0") + "x";
         }
         if (fovSlider != null)
         {
@@ -397,26 +378,18 @@ public class ContractUI : MonoBehaviour
         }
         if (invertYText != null)
         {
-            invertYText.text = s.invertY ? "BẬT (ĐẢO TRỤC)" : "TẮT (CHUẨN)";
+            invertYText.text = s.invertY ? "BẬT" : "TẮT";
             invertYText.color = s.invertY ? Ink : White;
             if (invertYBg != null) invertYBg.color = s.invertY ? Mint : Tile;
         }
-        if (qualityText != null)
-        {
-            string qName = (QualitySettings.names != null && s.qualityLevel >= 0 && s.qualityLevel < QualitySettings.names.Length)
-                ? QualitySettings.names[s.qualityLevel].ToUpperInvariant() : "MẶC ĐỊNH";
-            qualityText.text = "<  " + qName + "  >";
-        }
         if (fullscreenText != null) fullscreenText.text = s.fullscreen ? "TOÀN MÀN HÌNH" : "CỬA SỔ";
 
-        pauseHeaderBadge.text = isPaused ? "LƯỢT SĂN TẠM DỪNG  •  CÀI ĐẶT TRÒ CHƠI" : "BẢNG CÀI ĐẶT TRÒ CHƠI  •  GUNQUEST";
+        pauseHeaderBadge.text = isPaused ? "LƯỢT SĂN TẠM DỪNG  •  CÀI ĐẶT" : "CÀI ĐẶT TRÒ CHƠI";
         settingsResume.gameObject.SetActive(isPaused);
         settingsRetry.gameObject.SetActive(isPaused);
         settingsBoard.gameObject.SetActive(isPaused);
         settingsQuit.gameObject.SetActive(isPaused);
         settingsClose.gameObject.SetActive(!isPaused);
-        if (settingsAboutBoard != null) settingsAboutBoard.gameObject.SetActive(!isPaused);
-        if (settingsAboutPause != null) settingsAboutPause.gameObject.SetActive(isPaused);
     }
 
     private void UpdateSetting(System.Action<GameSettings> update)
@@ -426,12 +399,10 @@ public class ContractUI : MonoBehaviour
         RefreshSettingsUI(game != null && game.State == ContractGame.Phase.Paused);
     }
 
-    private void OnMasterSliderChanged(float val) => UpdateSetting(s => s.masterVolume = Mathf.Clamp01(val));
-    private void OnSfxSliderChanged(float val) => UpdateSetting(s => s.sfxVolume = Mathf.Clamp01(val));
+    private void OnMasterSliderChanged(float val) => UpdateSetting(s => { s.masterVolume = Mathf.Clamp01(val); s.sfxVolume = 1f; });
     private void OnSensitivitySliderChanged(float val) => UpdateSetting(s => s.mouseSensitivity = Mathf.Clamp(val, 0.02f, 0.36f));
     private void ToggleInvertY() => UpdateSetting(s => s.invertY = !s.invertY);
     private void OnFOVSliderChanged(float val) => UpdateSetting(s => s.fieldOfView = Mathf.Clamp(val, 60f, 105f));
-    private void CycleQuality() => UpdateSetting(s => { if (QualitySettings.names.Length > 0) s.qualityLevel = (s.qualityLevel + 1) % QualitySettings.names.Length; });
     private void ToggleFullscreen() => UpdateSetting(s => s.fullscreen = !s.fullscreen);
     private void ResetSettingsToDefaults() => UpdateSetting(s => s.ResetDefaults());
 
