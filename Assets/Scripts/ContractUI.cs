@@ -297,36 +297,32 @@ public class ContractUI : MonoBehaviour
         dimRect.anchorMin = dimRect.anchorMax = dimRect.pivot = new Vector2(0.5f, 0.5f);
         dimRect.anchoredPosition = Vector2.zero;
 
-        var modal = SlicedImage(aboutDialog.transform, "ModalWindow", spriteWindow != null ? spriteWindow : spritePanel, Color.white, new Vector2(-330, 210), new Vector2(660, 420), new Vector2(0.5f, 0.5f), 0.5f);
-        SlicedImage(modal.transform, "Inset", spritePanelInset, new Color(0.12f, 0.1f, 0.08f, 0.65f), new Vector2(8, -8), new Vector2(644, 404), TopLeft, 0.5f);
+        var modal = SlicedImage(aboutDialog.transform, "ModalWindow", spriteWindow != null ? spriteWindow : spritePanel, Color.white, new Vector2(-330, 183), new Vector2(660, 366), new Vector2(0.5f, 0.5f), 0.5f);
+        SlicedImage(modal.transform, "Inset", spritePanelInset, new Color(0.12f, 0.1f, 0.08f, 0.65f), new Vector2(8, -8), new Vector2(644, 350), TopLeft, 0.5f);
 
-        IconImage(modal.transform, "Icon", spriteStar, Accent, new Vector2(24, -20), new Vector2(28, 28), TopLeft);
-        Label(modal.transform, "Title", "THÔNG TIN DỰ ÁN  •  ABOUT", new Vector2(62, -18), new Vector2(570, 32), 22, Accent, true);
-        Label(modal.transform, "Subtitle", "GUNQUEST 3D  •  ĐỒ ÁN PHÁT TRIỂN GAME", new Vector2(62, -48), new Vector2(570, 22), 15, Mint);
-        Image(modal.transform, "Divider", Line, new Vector2(20, -74), new Vector2(620, 1), TopLeft);
-        Label(modal.transform, "TeamCaption", "NHÓM SINH VIÊN THỰC HIỆN:", new Vector2(24, -86), new Vector2(610, 24), 15, Muted, true);
+        Label(modal.transform, "Title", "THÔNG TIN DỰ ÁN  •  ABOUT", new Vector2(24, -18), new Vector2(612, 32), 22, Accent, true);
+        Image(modal.transform, "Divider", Line, new Vector2(20, -54), new Vector2(620, 1), TopLeft);
+        Label(modal.transform, "TeamCaption", "NHÓM SINH VIÊN THỰC HIỆN:", new Vector2(24, -66), new Vector2(610, 24), 15, Muted, true);
 
         string[,] members =
         {
-            { "2312802", "Phan Khánh Vương", "Trưởng nhóm • Gameplay & Hệ thống" },
-            { "2312585", "Phùng Nguyễn Hoài Bo", "Thành viên • Môi trường & Vật phẩm" },
-            { "2312590", "Nguyễn Ngọc Trường Dân", "Thành viên • Enemy AI & Giao diện" }
+            { "2312802", "Phan Khánh Vương", "Nhân vật FPS, Súng & Hiệu ứng bắn" },
+            { "2312585", "Phùng Nguyễn Hoài Bo", "AI Quái vật, Sát thương–Rơi xu & 2 Bản đồ" },
+            { "2312590", "Nguyễn Ngọc Trường Dân", "Cận chiến, Game Loop, Cửa hàng & Pixel UI" }
         };
 
         for (int i = 0; i < 3; i++)
         {
-            float y = -114f - i * 64f;
+            float y = -94f - i * 64f;
             var card = SlicedImage(modal.transform, "Member" + (i + 1), spritePanelInset, new Color(0.18f, 0.15f, 0.12f, 0.9f), new Vector2(24, y), new Vector2(612, 54f), TopLeft, 0.5f);
             var badge = SlicedImage(card.transform, "IdBadge", spriteBtnPressed, new Color(0.25f, 0.2f, 0.15f, 1f), new Vector2(8, -8), new Vector2(130, 38), TopLeft, 0.5f);
             var idText = Label(badge.transform, "IdText", members[i, 0], Vector2.zero, new Vector2(130, 38), 16, Accent, true);
             idText.alignment = TextAlignmentOptions.Center;
-            Label(card.transform, "NameText", members[i, 1], new Vector2(150, -8), new Vector2(450, 24), 18, White, true);
-            Label(card.transform, "RoleText", members[i, 2], new Vector2(150, -30), new Vector2(450, 20), 13, Mint);
+            Label(card.transform, "NameText", members[i, 1], new Vector2(150, -8), new Vector2(456, 24), 18, White, true);
+            Label(card.transform, "RoleText", members[i, 2], new Vector2(150, -30), new Vector2(456, 20), 13, Mint);
         }
 
-        var schoolText = Label(modal.transform, "SchoolNote", "Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM", new Vector2(24, -310), new Vector2(612, 22), 14, Muted);
-        schoolText.alignment = TextAlignmentOptions.Center;
-        ButtonAt(modal.transform, "CloseBtn", "ĐÓNG (ESC)", new Vector2(220, -348), new Vector2(220, 48), Accent, Ink, CloseAbout, 20);
+        ButtonAt(modal.transform, "CloseBtn", "ĐÓNG (ESC)", new Vector2(220, -294), new Vector2(220, 48), Accent, Ink, CloseAbout, 20);
         aboutDialog.SetActive(false);
     }
 
