@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// Điều khiển viên đạn vật lý của quái bắn xa: bay thẳng với Kinematic Rigidbody + Trigger Collider,
+/// tránh tự bắn trúng chủ sở hữu và tự hủy sau lifeTime để chống rò rỉ bộ nhớ.
+/// </summary>
 public class Bullet : MonoBehaviour
 {
     [SerializeField] private float speed = 35f;
@@ -10,6 +14,7 @@ public class Bullet : MonoBehaviour
 
     private void Awake()
     {
+        // Dùng isTrigger + isKinematic để bắt va chạm OnTriggerEnter chuẩn xác mà không gây lực đẩy vật lý lệch đạn
         Collider bulletCollider = GetComponent<Collider>();
         if (bulletCollider != null) bulletCollider.isTrigger = true;
         Rigidbody body = GetComponent<Rigidbody>();
@@ -23,6 +28,7 @@ public class Bullet : MonoBehaviour
 
     private static GameObject hitVfxPrefab;
 
+    /// <summary>Sinh hiệu ứng tia lửa va chạm tại vị trí trúng và tự hủy sau 1.5s.</summary>
     private void SpawnHitVfx(Vector3 pos)
     {
         if (hitVfxPrefab == null) hitVfxPrefab = Resources.Load<GameObject>("VFX/vfx_Impact_01");
@@ -36,6 +42,7 @@ public class Bullet : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        // Bỏ qua mọi collider thuộc về chính đối tượng đã bắn ra viên đạn này
         if (owner != null && (other.transform == owner || other.transform.IsChildOf(owner))) return;
         bool firedByPlayer = owner != null && owner.GetComponent<PlayerMotor>() != null;
 
@@ -58,6 +65,7 @@ public class Bullet : MonoBehaviour
         }
     }
 
+    /// <summary>Gán chủ sở hữu và bỏ qua va chạm vật lý với toàn bộ collider của chủ sở hữu.</summary>
     public void SetOwner(Transform value)
     {
         owner = value;
@@ -66,6 +74,7 @@ public class Bullet : MonoBehaviour
         foreach (Collider ownerCollider in owner.GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(bulletCollider, ownerCollider, true);
     }
 
+    /// <summary>Cấu hình tốc độ bay, sát thương và thời gian tồn tại của đạn ngay sau khi Instantiate.</summary>
     public void Configure(float newSpeed, float newDamage, float newLifeTime)
     {
         speed = Mathf.Max(0f, newSpeed);

@@ -1,5 +1,8 @@
 using UnityEngine;
 
+/// <summary>
+/// Xử lý cơ chế bắn súng tức thời (Hitscan Raycast) từ tâm Camera với bộ đệm RaycastNonAlloc không sinh rác GC.
+/// </summary>
 public class PlayerShoot : MonoBehaviour
 {
     [SerializeField] private Transform firePoint;
@@ -9,11 +12,13 @@ public class PlayerShoot : MonoBehaviour
     [SerializeField] private float aimDistance = 100f;
     [SerializeField] private LayerMask aimMask = ~0;
 
+    // Mảng đệm cố định dùng lại mỗi lần bắn (Zero Garbage Collection)
     private readonly RaycastHit[] hits = new RaycastHit[16];
     private WeaponEffects effects;
     private float nextFireTime;
     private bool canShoot = true;
 
+    /// <summary>Nạp thông số đầu nòng, sát thương, tốc độ bắn và tầm bắn từ PlayerWeapons khi đổi súng hoặc nâng cấp.</summary>
     public void Configure(Transform muzzle, float shotDamage, float interval, float range, bool ranged)
     {
         firePoint = muzzle;
@@ -34,6 +39,7 @@ public class PlayerShoot : MonoBehaviour
         effects.Initialize(firePoint);
     }
 
+    /// <summary>Bắn 1 phát đạn nếu hết hồi chiêu, gây sát thương cho quái trúng đích và kích hoạt VFX/SFX.</summary>
     public bool Shoot()
     {
         if (!ContractGame.ControlsAllowed || !canShoot || Time.time < nextFireTime) return false;
@@ -45,6 +51,7 @@ public class PlayerShoot : MonoBehaviour
         return true;
     }
 
+    /// <summary>Quét tia từ tâm Camera và lọc điểm va chạm gần nhất (bỏ qua collider của chính Player).</summary>
     private Vector3 GetAimPoint(Transform origin, out Vector3 hitNormal, out EnemyHealth enemy, out bool hitSomething)
     {
         hitNormal = -origin.forward;
@@ -55,6 +62,7 @@ public class PlayerShoot : MonoBehaviour
         Ray ray = new Ray(aimCamera.transform.position, aimCamera.transform.forward);
         Vector3 aimPoint = ray.origin + ray.direction * aimDistance;
         float closestDistance = float.MaxValue;
+        // RaycastNonAlloc không sắp xếp sẵn kết quả -> phải duyệt toàn bộ để lấy vật cản gần nhất (chống bắn xuyên đá)
         int count = Physics.RaycastNonAlloc(ray, hits, aimDistance, aimMask, QueryTriggerInteraction.Ignore);
 
         for (int i = 0; i < count; i++)
@@ -71,6 +79,7 @@ public class PlayerShoot : MonoBehaviour
         return aimPoint;
     }
 
+    /// <summary>Tự tìm hoặc tạo điểm đầu nòng dự phòng nếu mô hình vũ khí chưa gán sẵn FirePoint.</summary>
     private Transform FindFirePoint()
     {
         Transform weapon = null;

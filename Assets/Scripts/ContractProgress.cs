@@ -1,6 +1,10 @@
 using System;
 using UnityEngine;
 
+/// <summary>
+/// Mô hình dữ liệu lưu trữ bền vững (JSON trong PlayerPrefs) cho tiền xu, cấp nâng cấp (tối đa Lv.5)
+/// và kho quân nhu dự trữ (đạn súng lục, đạn súng trường, bình máu).
+/// </summary>
 [Serializable]
 public class ContractProgress
 {
@@ -24,10 +28,12 @@ public class ContractProgress
     public const int CostPotion = 40;       // +1 bình máu
 
     private const string SaveKey = "GunQuest.ContractProgress.v1";
+    // Mỗi cấp nâng cấp sát thương tăng +10% (tối đa +50% ở Lv.5); giá lũy tiến 100 * (cấp hiện tại + 1)
     public float DamageMultiplier => 1f + damageLevel * 0.1f;
     public int UpgradeCost(bool damage) => 100 * ((damage ? damageLevel : magazineLevel) + 1);
     public bool CanBuy(bool damage) => (damage ? damageLevel : magazineLevel) < MaxLevel && credits >= UpgradeCost(damage);
 
+    /// <summary>Mua 1 cấp nâng cấp Sát thương (damage=true) hoặc Băng đạn (damage=false).</summary>
     public bool TryBuy(bool damage)
     {
         if (!CanBuy(damage)) return false;
@@ -63,6 +69,7 @@ public class ContractProgress
         return true;
     }
 
+    /// <summary>Đọc dữ liệu tiến trình từ PlayerPrefs JSON, tự vá giá trị mặc định cho bản lưu cũ và kẹp giá trị biên.</summary>
     public static ContractProgress Load()
     {
         ContractProgress progress = null;
@@ -76,6 +83,7 @@ public class ContractProgress
         catch (ArgumentException) { }
         if (progress == null) progress = new ContractProgress();
 
+        // Tương thích ngược: nếu file JSON cũ chưa có trường quân nhu thì cấp giá trị khởi đầu thay vì 0
         if (!json.Contains("pistolAmmoReserve")) progress.pistolAmmoReserve = 60;
         if (!json.Contains("rifleAmmoReserve")) progress.rifleAmmoReserve = 120;
         if (!json.Contains("healthPotionCount")) progress.healthPotionCount = 3;
@@ -90,6 +98,7 @@ public class ContractProgress
         return progress;
     }
 
+    /// <summary>Tuần tự hóa đối tượng sang JSON và ghi xuống PlayerPrefs.</summary>
     public void Save()
     {
         PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(this));

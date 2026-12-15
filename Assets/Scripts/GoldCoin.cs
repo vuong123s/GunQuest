@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// Vật phẩm tiền xu rơi ra khi tiêu diệt quái vật, vận hành theo máy trạng thái 4 pha:
+/// Bursting (bung vật lý nảy 2 nhịp) -> Landed (lơ lửng) -> Attracting (hút nam châm) -> Collected (cộng xu + VFX + âm thanh PCM).
+/// </summary>
 public class GoldCoin : MonoBehaviour
 {
     private enum CoinState { Bursting, Landed, Attracting, Collected }
@@ -24,6 +28,7 @@ public class GoldCoin : MonoBehaviour
     private static AudioClip coinPickupSound;
     private static Sprite coinSprite;
 
+    /// <summary>Bắn tung chùm đồng xu phân tán đều 360° quanh vị trí quái vừa chết.</summary>
     public static void SpawnBurst(Vector3 position, int count, int valuePerCoin)
     {
         for (int i = 0; i < count; i++)
@@ -75,11 +80,13 @@ public class GoldCoin : MonoBehaviour
         if (mainCam == null) mainCam = Camera.main;
         if (mainCam != null && spriteRenderer != null)
         {
+            // Xoay Sprite Billboard hướng Camera và co giãn trục X theo Cos(8t) tạo ảo giác đồng xu xoay 3D
             transform.rotation = mainCam.transform.rotation;
             transform.localScale = new Vector3(Mathf.Cos((Time.time - spawnTime) * 8f) * baseScale, baseScale, 1f);
         }
     }
 
+    /// <summary>Pha 1 (Bursting): rơi theo trọng lực và dùng Raycast xuống đất mô phỏng nảy tối đa 2 lần (không cần Rigidbody).</summary>
     private void UpdateBursting()
     {
         velocity.y -= gravity * Time.deltaTime;
@@ -105,6 +112,7 @@ public class GoldCoin : MonoBehaviour
         else if (transform.position.y < -15f) Destroy(gameObject);
     }
 
+    /// <summary>Pha 2 (Landed): bồng bềnh nhẹ trên đất, kích hoạt hút nam châm khi lại gần <= 5m hoặc sau 1.8s (trong 16m).</summary>
     private void UpdateLanded()
     {
         transform.position = groundPos + Vector3.up * (Mathf.Sin((Time.time - landedTime) * 4f) * 0.04f);
@@ -118,6 +126,7 @@ public class GoldCoin : MonoBehaviour
         }
     }
 
+    /// <summary>Pha 3 (Attracting): tăng tốc dần từ 8 -> 22 m/s lao thẳng vào nhân vật.</summary>
     private void UpdateAttracting()
     {
         if (playerTransform == null) { Collect(); return; }
@@ -127,6 +136,7 @@ public class GoldCoin : MonoBehaviour
         if (Vector3.Distance(transform.position, target) <= collectionDistance) Collect();
     }
 
+    /// <summary>Pha 4 (Collected): cộng tiền vào ContractGame, phát âm thanh chuông và nổ 10 hạt vàng lấp lánh.</summary>
     private void Collect()
     {
         if (state == CoinState.Collected) return;
@@ -157,6 +167,7 @@ public class GoldCoin : MonoBehaviour
         return particleMaterial = new Material(shader) { name = "CoinParticleMat" };
     }
 
+    /// <summary>Tổng hợp âm thanh nhặt xu PCM 44.1kHz gồm 2 nốt chuông nối tiếp: B5 (987.77 Hz) -> E6 (1318.51 Hz).</summary>
     private static void PlayCoinSound(Vector3 position)
     {
         if (coinPickupSound == null)

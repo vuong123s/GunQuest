@@ -1,6 +1,10 @@
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>
+/// Quản lý sinh lực từng quái vật, tự dựng thanh máu World-Space quay mặt về Camera (Billboard),
+/// bắn sự kiện Died cho hệ thống nhiệm vụ và kích hoạt rơi xu khi quái bị hạ.
+/// </summary>
 public class EnemyHealth : MonoBehaviour
 {
     [SerializeField] private float maxHealth = 100f;
@@ -22,6 +26,7 @@ public class EnemyHealth : MonoBehaviour
     private MonsterEffects effects;
     private static Sprite whiteSprite;
 
+    // Sự kiện Observer giúp ContractGame nhận biết Boss mục tiêu đã chết để kích hoạt pha rút lui
     public event System.Action<EnemyHealth> Died;
     public bool IsDead => health <= 0f;
     public float CurrentHealth => health;
@@ -39,6 +44,7 @@ public class EnemyHealth : MonoBehaviour
     private void LateUpdate()
     {
         if (mainCamera == null) mainCamera = Camera.main;
+        // Kỹ thuật Billboard: ép mặt thanh máu luôn quay thẳng về phía Camera người chơi ở mọi góc nhìn
         if (healthBar != null && mainCamera != null)
         {
             healthBar.forward = healthBar.position - mainCamera.transform.position;
@@ -50,6 +56,7 @@ public class EnemyHealth : MonoBehaviour
         TakeDamage(damage, transform.position + Vector3.up * (barHeight * 0.5f));
     }
 
+    /// <summary>Trừ máu quái, cập nhật thanh máu trên đầu, kích hoạt hiệu ứng trúng đòn hoặc xử lý chết.</summary>
     public void TakeDamage(float damage, Vector3 hitPoint)
     {
         if (damage <= 0f || IsDead) return;
@@ -68,6 +75,7 @@ public class EnemyHealth : MonoBehaviour
         }
     }
 
+    /// <summary>Xử lý khi quái hết máu: báo hệ thống nhiệm vụ, tắt AI, tung xu thưởng, tắt collider ngay và chờ hủy xác.</summary>
     private void Die()
     {
         Died?.Invoke(this);
@@ -75,9 +83,10 @@ public class EnemyHealth : MonoBehaviour
         enemyAI?.DieNow();
         effects?.PlayDeath();
 
-        // Spawn golden coin fountain burst
+        // Bung chùm đồng xu vàng rơi vật lý tại vị trí quái chết
         GoldCoin.SpawnBurst(transform.position + Vector3.up * 0.8f, coinDropCount, coinValue);
 
+        // Tắt toàn bộ Collider ngay lập tức để xác quái đang ngã không chắn đạn hay cản đường đi
         foreach (Collider bodyCollider in GetComponentsInChildren<Collider>())
         {
             bodyCollider.enabled = false;
@@ -86,6 +95,7 @@ public class EnemyHealth : MonoBehaviour
         Destroy(gameObject, deathDelay);
     }
 
+    /// <summary>Dựng động thanh máu WorldSpace Canvas (120x14 px, scale 0.01) gắn phía trên đầu quái.</summary>
     private void CreateHealthBar()
     {
         GameObject canvasObject = new GameObject("HealthBar", typeof(Canvas));

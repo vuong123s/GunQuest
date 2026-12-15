@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// Singleton quản lý 7 thiết lập cá nhân hóa (âm lượng, độ nhạy chuột, đảo trục Y, FOV, chất lượng đồ họa, toàn màn hình),
+/// tự động lưu PlayerPrefs và áp dụng ngay khi nạp bất kỳ Scene nào qua RuntimeInitializeOnLoadMethod.
+/// </summary>
 public class GameSettings
 {
     private static GameSettings instance;
@@ -24,6 +28,7 @@ public class GameSettings
     private const string KEY_QUALITY = "GQ_Quality";
     private const string KEY_FULLSCREEN = "GQ_Fullscreen";
 
+    /// <summary>Đọc toàn bộ thiết lập từ PlayerPrefs (dùng giá trị mặc định nếu người chơi chạy lần đầu).</summary>
     public static GameSettings Load()
     {
         var s = new GameSettings();
@@ -39,6 +44,7 @@ public class GameSettings
         return s;
     }
 
+    /// <summary>Ghi các thiết lập hiện tại xuống PlayerPrefs.</summary>
     public void Save()
     {
         PlayerPrefs.SetFloat(KEY_MASTER, masterVolume);
@@ -51,6 +57,7 @@ public class GameSettings
         PlayerPrefs.Save();
     }
 
+    /// <summary>Khôi phục toàn bộ 7 thiết lập về thông số cân bằng mặc định và áp dụng ngay.</summary>
     public void ResetDefaults()
     {
         masterVolume = 1.0f;
@@ -63,6 +70,7 @@ public class GameSettings
         Apply();
     }
 
+    /// <summary>Áp dụng tức thì toàn bộ 5 tầng cấu hình (Audio, Quality, Fullscreen, FOV cả 2 Camera, PlayerLook) rồi lưu đĩa.</summary>
     public void Apply()
     {
         // 1. Audio Master
@@ -109,6 +117,7 @@ public class GameSettings
         Changed?.Invoke();
     }
 
+    // Tự động kích hoạt ngay sau khi load mỗi Scene mà không cần gắn GameSettings lên bất kỳ GameObject nào
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Init()
     {

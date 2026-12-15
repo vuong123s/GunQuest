@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 
+/// <summary>Phân loại hành vi của từng slot trong kho đồ 4 ô.</summary>
 public enum SlotKind
 {
     Gun,
@@ -9,6 +10,10 @@ public enum SlotKind
     Consumable
 }
 
+/// <summary>
+/// Trung tâm quản lý kho đồ 4 slot (Súng lục, Súng trường, Gậy bóng chày, Bình máu),
+/// tách bạch băng đạn / đạn dự trữ, xử lý nạp đạn, cận chiến nhanh và hồi máu.
+/// </summary>
 [RequireComponent(typeof(PlayerShoot), typeof(PlayerMelee), typeof(PlayerMotor))]
 public class PlayerWeapons : MonoBehaviour
 {
@@ -35,6 +40,7 @@ public class PlayerWeapons : MonoBehaviour
     private PlayerMelee melee;
     private PlayerMotor motor;
     private PlayerHealth health;
+    // Lưu độc lập số đạn trong băng và kho đạn dự trữ cho từng slot (không bao giờ lẫn Pistol & Rifle)
     private int[] magazines, reserves;
     private ContractProgress progress = new ContractProgress();
     private Coroutine reloadRoutine;
@@ -71,6 +77,7 @@ public class PlayerWeapons : MonoBehaviour
     public bool IsReloading { get; private set; }
     public bool IsMeleeAttacking => melee != null && melee.IsAttacking;
     public MeleeAttackTiming CurrentMeleeTiming => MeleeAttackTiming.Bat;
+    // Các sự kiện Observer thông báo tới PlayerCameraFollow, FemaleAnimationDriver và ContractUI
     public event Action Changed;
     public event Action Attacked;
     public event Action QuickMeleeStarted;
@@ -98,6 +105,7 @@ public class PlayerWeapons : MonoBehaviour
 
     private void Start() { if (slots.Length > 0) Equip(Mathf.Clamp(startingSlot, 0, slots.Length - 1)); }
 
+    /// <summary>Tính sức chứa băng đạn theo cấp nâng cấp: Pistol = 12 + 2*Lv, Rifle = 30 + 5*Lv.</summary>
     public int Capacity(int index)
     {
         if (index < 0 || index >= slots.Length) return 0;
@@ -122,6 +130,7 @@ public class PlayerWeapons : MonoBehaviour
         }
     }
 
+    /// <summary>Nạp lại toàn bộ chỉ số & làm đầy băng đạn khi bắt đầu một màn chơi mới.</summary>
     public void ApplyProgress(ContractProgress value)
     {
         progress = value;
@@ -132,6 +141,7 @@ public class PlayerWeapons : MonoBehaviour
         Changed?.Invoke();
     }
 
+    /// <summary>Đồng bộ vật phẩm/nâng cấp vừa mua từ Cửa hàng giữa trận mà không reset đạn đang bắn dở trong băng.</summary>
     public void SyncPurchase(ContractProgress updatedProgress)
     {
         progress = updatedProgress;
@@ -216,6 +226,7 @@ public class PlayerWeapons : MonoBehaviour
             selected.melee ? selected.cooldown : 0.55f, selected.melee ? selected.range : 2f);
     }
 
+    /// <summary>Chuyển đổi sang slot vũ khí mới; tự động hủy nạp đạn và đòn cận chiến cũ để chống gian lận.</summary>
     public bool Equip(int index)
     {
         if (index < 0 || index >= slots.Length || index == SelectedIndex || (health != null && health.IsDead) || slots[index].model == null) return false;
@@ -226,6 +237,7 @@ public class PlayerWeapons : MonoBehaviour
         SelectedIndex = index; ConfigureCurrent(); Changed?.Invoke(); return true;
     }
 
+    /// <summary>Thực hiện hành động chính của slot đang cầm (bắn súng / vung gậy / uống bình máu).</summary>
     public bool Attack()
     {
         if (!ContractGame.ControlsAllowed || Current == null || IsReloading || IsMeleeAttacking || (health != null && health.IsDead)) return false;
@@ -235,6 +247,7 @@ public class PlayerWeapons : MonoBehaviour
         if (k == SlotKind.Consumable) return UseConsumable();
         if (k == SlotKind.Gun)
         {
+            // Hết đạn trong băng -> tự động chuyển sang nạp đạn
             if (Ammo <= 0) { Reload(); return false; }
             if (!shoot.Shoot()) return false;
             magazines[SelectedIndex]--;
@@ -249,6 +262,7 @@ public class PlayerWeapons : MonoBehaviour
         return true;
     }
 
+    /// <summary>Sử dụng bình máu hồi 50 HP, lưu lại số lượng còn lại và kích hoạt VFX/SFX hồi phục.</summary>
     private bool UseConsumable()
     {
         if (Current.count <= 0)
@@ -299,6 +313,7 @@ public class PlayerWeapons : MonoBehaviour
         AudioSource.PlayClipAtPoint(healSound, Camera.main != null ? Camera.main.transform.position : Vector3.zero, vol);
     }
 
+    /// <summary>Tổng hợp âm thanh hồi máu dạng PCM 44.1kHz (quét tần số 440Hz -> 880Hz kèm họa âm bậc 2).</summary>
     private static AudioClip CreateHealSound()
     {
         const int sampleRate = 44100;
@@ -317,6 +332,7 @@ public class PlayerWeapons : MonoBehaviour
         return clip;
     }
 
+    /// <summary>Tung đòn cận chiến nhanh (phím F) ngay cả khi đang trang bị súng lục hoặc súng trường.</summary>
     public bool QuickMelee()
     {
         if (Current != null && Current.melee) return Attack();
@@ -327,6 +343,7 @@ public class PlayerWeapons : MonoBehaviour
         return true;
     }
 
+    /// <summary>Bắt đầu nạp đạn cho súng đang cầm (1.4s cho súng lục, 2.0s cho súng trường).</summary>
     public bool Reload()
     {
         if (!ContractGame.ControlsAllowed || Current == null || GetKind(Current) != SlotKind.Gun || IsReloading || IsMeleeAttacking ||
@@ -336,6 +353,7 @@ public class PlayerWeapons : MonoBehaviour
         return true;
     }
 
+    /// <summary>Coroutine chờ nạp đạn (WaitForSeconds tự đóng băng khi Pause) rồi chỉ bù đúng số viên còn thiếu.</summary>
     private IEnumerator ReloadMagazine(int index, float duration)
     {
         yield return new WaitForSeconds(duration);

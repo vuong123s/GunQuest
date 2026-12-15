@@ -2,12 +2,17 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
+/// <summary>Phân loại kiểu chiến đấu của quái vật: áp sát cận chiến hoặc giữ cự ly bắn xa / Laser.</summary>
 public enum EnemyAttackType
 {
     Melee,
     Ranged
 }
 
+/// <summary>
+/// Trí tuệ nhân tạo điều khiển toàn bộ quái vật (cận chiến, bắn đạn vật lý và Boss Laser Monster1)
+/// theo máy trạng thái chiến đấu trên bề mặt điều hướng NavMesh.
+/// </summary>
 [RequireComponent(typeof(EnemyHealth))]
 public class EnemyAI : MonoBehaviour
 {
@@ -63,6 +68,7 @@ public class EnemyAI : MonoBehaviour
     private static readonly int Die = Animator.StringToHash("Die");
 
     private readonly HashSet<int> animatorParameters = new HashSet<int>();
+    // Bộ đệm RaycastHit cố định dùng cho tia Laser Boss (Zero GC)
     private readonly RaycastHit[] laserHits = new RaycastHit[16];
     private Transform player;
     private NavMeshAgent agent;
@@ -79,6 +85,7 @@ public class EnemyAI : MonoBehaviour
         agent = GetComponent<NavMeshAgent>() ?? gameObject.AddComponent<NavMeshAgent>();
         agent.speed = moveSpeed;
         agent.stoppingDistance = attackType == EnemyAttackType.Melee ? Mathf.Max(0.8f, meleeRange * 0.6f) : 0f;
+        // Tắt tự xoay của NavMeshAgent để chủ động xoay thân mượt về phía người chơi qua FacePlayer()
         agent.updateRotation = false;
         agent.radius = 0.85f;
         agent.height = 2.7f;
@@ -109,6 +116,7 @@ public class EnemyAI : MonoBehaviour
         if (dead || !ContractGame.ControlsAllowed) return;
         if (player == null)
         {
+            // Quét lại người chơi theo chu kỳ 1 giây thay vì tìm mỗi frame để tối ưu CPU
             if (Time.time >= nextPlayerSearchTime) FindPlayer();
             StopMoving();
             SetMovement(Vector2.zero, 0f);
@@ -122,6 +130,7 @@ public class EnemyAI : MonoBehaviour
         FacePlayer();
         if (attackType == EnemyAttackType.Ranged) UpdateEyeAim();
 
+        // Trong lúc Boss đang chiếu tia Laser: đứng yên và quét tia liên tục mỗi frame
         if (laserActive)
         {
             UpdateLaser();
@@ -131,6 +140,7 @@ public class EnemyAI : MonoBehaviour
         }
 
         FirePendingShot();
+        // Khóa di chuyển 1.5s ngay khi vừa phát hiện người chơi để chạy hết pha gầm/cảnh giác
         if (laserActive || Time.time < alertLockUntil)
         {
             StopMoving();
@@ -143,6 +153,7 @@ public class EnemyAI : MonoBehaviour
         if (distance <= currentAttackRange && Time.time >= nextAttackTime) BeginAttack();
     }
 
+    /// <summary>Phản hồi khi trúng đòn: tự vào trạng thái chiến đấu và choáng (Dizzy) sau mỗi 4 phát trúng.</summary>
     public void OnDamaged(float damage)
     {
         if (dead || damage <= 0f) return;
@@ -152,6 +163,7 @@ public class EnemyAI : MonoBehaviour
         if (!(hitCount % 4 == 0 ? SetTrigger(Dizzy) : SetTrigger(Hit))) PlayLegacy(hitState);
     }
 
+    /// <summary>Ngắt toàn bộ hành vi AI, tia laser và tắt NavMeshAgent khi quái vật bị tiêu diệt.</summary>
     public void DieNow()
     {
         if (dead || !ContractGame.ControlsAllowed) return;
@@ -194,6 +206,7 @@ public class EnemyAI : MonoBehaviour
         PlayLegacy(idleState);
     }
 
+    /// <summary>Điều phối di chuyển chiến thuật: cận chiến áp sát; tầm xa giữ preferredRange, lùi hoặc strafe né đạn.</summary>
     private void UpdateCombatMovement(float distance)
     {
         if (attackType == EnemyAttackType.Melee) { UpdateMeleeMovement(distance); return; }
@@ -202,16 +215,19 @@ public class EnemyAI : MonoBehaviour
         float normalizedSpeed;
         if (distance > preferredRange + 1f)
         {
+            // Người chơi còn xa -> tiến lại gần
             direction = FlatDirectionToPlayer();
             normalizedSpeed = distance > preferredRange + 5f ? 1f : 0.6f;
         }
         else if (distance < preferredRange - 1.5f)
         {
+            // Người chơi áp sát quá gần -> lùi lại giữ khoảng cách bắn an toàn
             direction = -FlatDirectionToPlayer();
             normalizedSpeed = 0.55f;
         }
         else
         {
+            // Trong tầm bắn tối ưu -> đi ngang né đạn (Strafe) bằng tích có hướng vuông góc với hướng nhìn
             if (Time.time >= nextStrafeTime)
             {
                 strafeDirection = Random.value < 0.5f ? -1 : 1;
@@ -283,6 +299,7 @@ public class EnemyAI : MonoBehaviour
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), turnSpeed * Time.deltaTime);
     }
 
+    /// <summary>Xoay hướng mắt bám theo người chơi bằng giảm chấn mũ độc lập tốc độ khung hình: 1 - exp(-k * dt).</summary>
     private void UpdateEyeAim()
     {
         if (player == null) return;
@@ -304,6 +321,7 @@ public class EnemyAI : MonoBehaviour
         return direction.sqrMagnitude > 0.001f ? direction.normalized : transform.forward;
     }
 
+    /// <summary>Khởi động pha chuẩn bị ra đòn (Windup) và chọn ngẫu nhiên 1 trong 3 hoạt ảnh tấn công.</summary>
     private void BeginAttack()
     {
         int attack = Random.Range(0, 3);
@@ -317,6 +335,7 @@ public class EnemyAI : MonoBehaviour
         nextAttackTime = Time.time + Mathf.Max(rate, windup + 0.1f);
     }
 
+    /// <summary>Thực thi đòn đánh sau khi hết thời gian windup: cận chiến, chiếu tia Laser Boss hoặc bắn đạn vật lý.</summary>
     private void FirePendingShot()
     {
         if (!shotPending || Time.time < pendingShotTime) return;
@@ -375,6 +394,10 @@ public class EnemyAI : MonoBehaviour
         effects?.EndLaser();
     }
 
+    /// <summary>
+    /// Quét tia Laser từ mắt Boss bằng RaycastNonAlloc (dừng ở vật cản gần nhất như đá/tường),
+    /// trừ máu người chơi theo nhịp laserDamageInterval (0.2s) và truyền tọa độ sang MonsterEffects.
+    /// </summary>
     private void TraceLaser(bool firstFrame)
     {
         Vector3 origin = gunBarrel != null ? gunBarrel.position : (eye != null ? eye.position : transform.position + Vector3.up * projectileOffset);
@@ -451,6 +474,7 @@ public class EnemyAI : MonoBehaviour
         return true;
     }
 
+    /// <summary>Chuyển hoạt ảnh dự phòng bằng CrossFade cho các model quái dùng Animator cơ bản không có Blend Tree.</summary>
     private void PlayLegacy(string state)
     {
         if (animator == null || animatorParameters.Contains(IsMoving) || currentLegacyState == state) return;

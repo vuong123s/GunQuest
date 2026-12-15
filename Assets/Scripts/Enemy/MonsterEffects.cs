@@ -2,6 +2,11 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Điều khiển toàn bộ hiệu ứng VFX/Lighting/Audio cao cấp của Boss Laser (Monster1):
+/// tia Laser 3 lớp đồng trục (Glow/Body/Core) rung nhịp sóng sin, hạt cháy tại điểm va chạm
+/// và phản hồi chớp sáng thân bằng MaterialPropertyBlock không nhân bản Material.
+/// </summary>
 public class MonsterEffects : MonoBehaviour
 {
     [Header("VFX Asset References")]
@@ -76,6 +81,7 @@ public class MonsterEffects : MonoBehaviour
         if (ready) StopLaserImmediate();
     }
 
+    /// <summary>Bắt đầu chu kỳ chiếu tia Laser: bật 3 lớp LineRenderer, hạt tụ năng lượng ở mắt và phát vòng âm thanh.</summary>
     public void BeginLaser(Vector3 start, Vector3 end, Vector3 hitNormal, bool hitSomething)
     {
         if (!ready) return;
@@ -101,6 +107,7 @@ public class MonsterEffects : MonoBehaviour
         UpdateLaser(start, end, hitNormal, hitSomething);
     }
 
+    /// <summary>Cập nhật đầu/cuối tia Laser mỗi frame kèm dao động nhịp năng lượng pulse = 1 + sin(t * 24) * 0.1.</summary>
     public void UpdateLaser(Vector3 start, Vector3 end, Vector3 hitNormal, bool hitSomething)
     {
         if (!ready || !laserActive) return;
@@ -122,6 +129,7 @@ public class MonsterEffects : MonoBehaviour
         UpdateImpact(end, hitNormal, hitSomething, pulse);
     }
 
+    /// <summary>Ngắt âm thanh/hạt và chạy Coroutine FadeLaser() thu nhỏ + làm mờ dần tia trong 0.16s.</summary>
     public void EndLaser()
     {
         if (!ready || !laserActive) return;
@@ -137,6 +145,7 @@ public class MonsterEffects : MonoBehaviour
         fadeRoutine = StartCoroutine(FadeLaser());
     }
 
+    /// <summary>Phát tia nổ trúng đòn và làm thân Boss chớp đỏ HDR trong 0.09s.</summary>
     public void PlayHit(Vector3 worldPoint)
     {
         if (!ready) return;
@@ -146,6 +155,7 @@ public class MonsterEffects : MonoBehaviour
         hitRoutine = StartCoroutine(FlashBody());
     }
 
+    /// <summary>Tắt Laser, kích hoạt nổ chết và giữ phát sáng màu tím năng lượng trên thân Boss.</summary>
     public void PlayDeath()
     {
         if (!ready) return;
@@ -286,6 +296,7 @@ public class MonsterEffects : MonoBehaviour
                audioSource != null;
     }
 
+    /// <summary>Ghi đè _EmissionColor trực tiếp qua MaterialPropertyBlock để tránh clone Material gây tốn RAM/phá GPU Batching.</summary>
     private void SetBodyGlow(Color color)
     {
         foreach (Renderer bodyRenderer in bodyRenderers)
@@ -335,6 +346,7 @@ public class MonsterEffects : MonoBehaviour
             : Quaternion.identity;
     }
 
+    /// <summary>Value Object lưu màu đầu/cuối gốc của từng lớp LineRenderer để làm mờ alpha không cấp phát rác.</summary>
     private readonly struct BeamColors
     {
         private readonly Color start;

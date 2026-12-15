@@ -2,12 +2,19 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
+/// <summary>
+/// Bộ điều phối vòng lặp nhiệm vụ (Game Loop Singleton) theo máy trạng thái 6 pha:
+/// Board -> Hunting -> Extracting -> Won / Lost / Paused.
+/// Chạy sớm nhất trong Scene (DefaultExecutionOrder -200) để quản lý thời gian, khóa chuột, mua đồ và chuyển màn.
+/// </summary>
 [DefaultExecutionOrder(-200)]
 public class ContractGame : MonoBehaviour
 {
     public enum Phase { Board, Hunting, Extracting, Paused, Won, Lost }
     public static ContractGame Instance { get; private set; }
+    // Cờ toàn cục khóa mọi thao tác bắn/di chuyển/AI khi đang ở ngoài pha chiến đấu
     public static bool ControlsAllowed => Instance == null || Instance.IsPlaying;
+    // Biến tĩnh sống qua lần LoadScene để Retry() nhảy thẳng vào pha Hunting mà không dừng ở Bảng nhiệm vụ
     private static bool acceptOnLoad;
     [SerializeField] private EnemyHealth contractTarget;
     [SerializeField] private Transform extractionPoint;
@@ -35,6 +42,7 @@ public class ContractGame : MonoBehaviour
     public float TransitionRemainingTime => Mathf.Max(0f, transitionTimer);
     public event System.Action<int> CreditsAdded;
 
+    /// <summary>Cộng tiền xu (khi nhặt xu quái rơi), lưu đĩa ngay và bắn sự kiện cho HUD hiện popup.</summary>
     public void AddCredits(int amount)
     {
         if (amount <= 0 || Progress == null) return;
@@ -119,15 +127,18 @@ public class ContractGame : MonoBehaviour
 
     public bool IsContractStarted => resumePhase == Phase.Hunting || resumePhase == Phase.Extracting;
 
+    /// <summary>Mở nhanh Bảng Nhiệm Vụ & Cửa Hàng ngay giữa trận mà vẫn lưu lại pha hiện tại vào resumePhase.</summary>
     public void OpenBoardFromGameplay()
     {
         resumePhase = State;
         SetPhase(Phase.Board);
     }
 
+    /// <summary>Bắt đầu lượt săn mới (hoặc tiếp tục lượt săn đang tạm vào Tiệm đồ giữa trận).</summary>
     public void AcceptContract()
     {
         if (State != Phase.Board) return;
+        // Nếu người chơi vừa nhấn Enter vào Tiệm đồ giữa trận thì khôi phục đúng pha cũ thay vì reset đầu màn
         if (resumePhase == Phase.Hunting || resumePhase == Phase.Extracting)
         {
             SetPhase(resumePhase);
@@ -141,11 +152,13 @@ public class ContractGame : MonoBehaviour
         SetPhase(Phase.Hunting);
     }
 
+    /// <summary>Callback lắng nghe sự kiện Boss mục tiêu chết -> kích hoạt vòng tròn rút lui xanh lá.</summary>
     private void OnTargetDied(EnemyHealth target)
     {
         if (State == Phase.Hunting && target == contractTarget) SetPhase(Phase.Extracting);
     }
 
+    /// <summary>Kiểm tra người chơi đứng trong bán kính 2.5m tại điểm rút lui để trao thưởng, lưu tiến trình và đếm ngược qua màn.</summary>
     public void TryExtract()
     {
         if (State != Phase.Extracting || player == null || player.IsDead || ExitDistance > extractionRadius) return;
@@ -160,6 +173,7 @@ public class ContractGame : MonoBehaviour
         }
     }
 
+    /// <summary>Đếm ngược 5s tự chuyển màn dùng Time.unscaledDeltaTime vì ở Phase.Won thì Time.timeScale == 0.</summary>
     private System.Collections.IEnumerator AutoTransitionRoutine()
     {
         transitionTimer = autoTransitionDelay;
@@ -210,6 +224,7 @@ public class ContractGame : MonoBehaviour
     public bool BuyPotion() => State == Phase.Board && ApplyPurchase(Progress.TryBuyPotion());
 
     private void Fail(string reason) { FailureReason = reason; SetPhase(Phase.Lost); }
+    /// <summary>Điểm chuyển pha duy nhất: đồng bộ Time.timeScale, khóa/mở chuột, InputManager, vòng rút lui và UI.</summary>
     private void SetPhase(Phase phase)
     {
         State = phase;

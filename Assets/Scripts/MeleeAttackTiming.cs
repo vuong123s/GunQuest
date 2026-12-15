@@ -1,9 +1,14 @@
 using UnityEngine;
 
-/// <summary>Shared strike timing for gameplay damage and the first-person motion.</summary>
+/// <summary>
+/// Value Object bất biến (readonly struct) lưu thời điểm gây sát thương (ImpactTime) và tổng thời lượng (Duration)
+/// dùng chung cho logic tính sát thương cận chiến và nhịp chuyển động góc nhìn thứ nhất.
+/// </summary>
 public readonly struct MeleeAttackTiming
 {
+    /// <summary>Mốc thời gian (giây) tính từ lúc bấm đánh đến khi đòn vung thực sự chạm mục tiêu.</summary>
     public readonly float ImpactTime;
+    /// <summary>Tổng thời lượng (giây) của toàn bộ pha vung vũ khí.</summary>
     public readonly float Duration;
 
     public MeleeAttackTiming(float impactTime, float duration)

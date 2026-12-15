@@ -2,6 +2,10 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 
+/// <summary>
+/// Quản lý toàn bộ hiệu ứng bắn súng: tia lửa đầu nòng (VFX Prefab hoặc Particle dự phòng),
+/// đèn chớp PointLight, vệt đạn LineRenderer HDR, hiệu ứng va chạm và tiếng súng tổng hợp PCM.
+/// </summary>
 public class WeaponEffects : MonoBehaviour
 {
     [Header("Optional assets")]
@@ -15,6 +19,7 @@ public class WeaponEffects : MonoBehaviour
     [SerializeField] private float tracerWidth = 0.045f;
     [SerializeField] private float effectDuration = 0.07f;
 
+    // Cache tĩnh dùng chung cho toàn bộ súng để tránh tải lại Resources/Shader nhiều lần
     private static Material effectMaterial;
     private static GameObject muzzleFlashPrefab;
     private static GameObject impactPrefab;
@@ -27,6 +32,7 @@ public class WeaponEffects : MonoBehaviour
     private ParticleSystem[] muzzleParticleSystems;
     private Coroutine hideRoutine;
 
+    /// <summary>Gắn lại các hiệu ứng đầu nòng vào Transform muzzle mới mỗi khi đổi vũ khí.</summary>
     public void Initialize(Transform muzzlePoint)
     {
         muzzle = muzzlePoint;
@@ -48,6 +54,7 @@ public class WeaponEffects : MonoBehaviour
         tracer.enabled = false;
     }
 
+    /// <summary>Kích hoạt đồng bộ tia lửa đầu nòng, ánh sáng, vệt đạn HDR, tia lửa va chạm và âm thanh phát bắn.</summary>
     public void Play(Transform muzzlePoint, Vector3 hitPoint, Vector3 hitNormal, bool hitSomething)
     {
         muzzle = muzzlePoint != null ? muzzlePoint : muzzle;
@@ -188,6 +195,7 @@ public class WeaponEffects : MonoBehaviour
         return light;
     }
 
+    /// <summary>Tạo vệt đạn LineRenderer với màu HDR (> 1.0) để URP Bloom bắt sáng rực rỡ.</summary>
     private LineRenderer CreateTracer()
     {
         GameObject tracerObject = new GameObject("ShotTracer");
@@ -220,6 +228,10 @@ public class WeaponEffects : MonoBehaviour
         return line;
     }
 
+    /// <summary>
+    /// Tổng hợp tiếng súng nổ PCM 44.1kHz dài 0.09s: kết hợp nhiễu trắng (72%) + sóng sin trầm (28%),
+    /// tắt dần nhanh theo hàm mũ exp(-42 * t) với seed cố định (9137) cho âm thanh nhất quán.
+    /// </summary>
     private AudioClip CreateShotSound()
     {
         const int sampleRate = 44100;
@@ -252,6 +264,7 @@ public class WeaponEffects : MonoBehaviour
         return effectMaterial;
     }
 
+    /// <summary>Ẩn đèn chớp và vệt đạn sau effectDuration (0.07s).</summary>
     private IEnumerator HideFlash()
     {
         yield return new WaitForSeconds(effectDuration);

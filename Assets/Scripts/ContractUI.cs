@@ -7,6 +7,11 @@ using TMPro;
 using UIImage = UnityEngine.UI.Image;
 using Object = UnityEngine.Object;
 
+/// <summary>
+/// Hệ thống giao diện Pixel UI dựng 100% bằng mã nguồn C# (Scene-independent UI):
+/// bao gồm Bảng Nhiệm Vụ chọn 2 bản đồ, Cửa hàng 2 tab (Nâng cấp & Vật phẩm),
+/// HUD chiến đấu (Máu kép, Đạn, Hotbar 4 slot, La bàn rút lui, Popup xu), Cài đặt, Tạm dừng và hộp thoại About.
+/// </summary>
 public class ContractUI : MonoBehaviour
 {
     private static readonly Color Ink = new Color(.075f, .11f, .15f);
@@ -59,11 +64,13 @@ public class ContractUI : MonoBehaviour
     private Button start, resume, retry, pausedRetry, board, damageUpgrade, magazineUpgrade;
     private Image[] slotTiles, slotMarks, slotIcons;
     private TMP_Text[] slotNumbers, slotCounts;
+    // Các biến cache phục vụ kỹ thuật Dirty-Checking trong RefreshMenu() tránh cập nhật chuỗi TMP thừa mỗi frame
     private ContractGame.Phase menuPhase = (ContractGame.Phase)(-1);
     private int selectedMapIndex, lastSelectedMap = -1;
     private int lastCredits = -1, lastDamage = -1, lastMagazine = -1, lastCompleted = -1;
     private int lastPotionCount = -1, lastPistolAmmo = -1, lastRifleAmmo = -1;
 
+    /// <summary>Khởi tạo Canvas chuẩn 1280x720, nạp font tiếng Việt SDF + Sprite Pixel UI và dựng toàn bộ HUD & Menu.</summary>
     public void Initialize(ContractGame owner, PlayerHealth player)
     {
         game = owner; health = player; weapons = player != null ? player.GetComponent<PlayerWeapons>() : null;
@@ -115,6 +122,7 @@ public class ContractUI : MonoBehaviour
 
     private Sprite LoadSprite(string path) => Resources.Load<Sprite>("PixelUI/" + path) ?? whiteSprite;
 
+    /// <summary>Dựng toàn bộ giao diện Menu: thanh tiêu đề, Bảng chọn 2 map, Cửa hàng 2 tab, Tóm tắt lượt săn, Cài đặt và About.</summary>
     private void BuildMenu(Transform root)
     {
         menu = Group("ContractMenu", root);
@@ -195,6 +203,7 @@ public class ContractUI : MonoBehaviour
         help.alignment = TextAlignmentOptions.Top;
     }
 
+    /// <summary>Dựng bảng Cài đặt 2 cột (Âm thanh & Điều khiển / Hình ảnh & Hiển thị) dùng chung cho cả Board và Pause.</summary>
     private void BuildSettingsPanel(Transform parent)
     {
         settingsPanel = Group("SettingsPanel", parent);
@@ -279,6 +288,7 @@ public class ContractUI : MonoBehaviour
         if (aboutDialog != null) aboutDialog.SetActive(false);
     }
 
+    /// <summary>Dựng hộp thoại popup Giới thiệu dự án và thông tin 3 thành viên nhóm thực hiện.</summary>
     private void BuildAboutDialog(Transform parent)
     {
         aboutDialog = Group("AboutDialog", parent);
@@ -436,6 +446,7 @@ public class ContractUI : MonoBehaviour
         Refresh();
     }
 
+    /// <summary>Xử lý nút Bắt đầu / Chuyển map: nếu đang ở đúng Scene thì nhận nhiệm vụ, ngược lại tải Scene bản đồ đã chọn.</summary>
     public void OnStartButtonClicked()
     {
         string curScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
@@ -489,6 +500,7 @@ public class ContractUI : MonoBehaviour
         return button;
     }
 
+    /// <summary>Dựng toàn bộ HUD chiến đấu: lớp phủ đỏ, bảng mục tiêu, ví xu, cự ly rút lui, thanh máu kép, đạn, Hotbar 4 slot và tâm ngắm.</summary>
     private void BuildHUD(Transform root)
     {
         hud = Group("HUD", root);
@@ -593,6 +605,7 @@ public class ContractUI : MonoBehaviour
         }
     }
 
+    /// <summary>Cộng dồn và hiển thị popup "+XX xu" khi người chơi nhặt liên tiếp nhiều đồng xu.</summary>
     private void OnCreditsAdded(int amount)
     {
         pendingPopupAmount += amount;
@@ -626,6 +639,7 @@ public class ContractUI : MonoBehaviour
         else RefreshMenu();
     }
 
+    /// <summary>Co giãn bố cục UI thích ứng mọi tỷ lệ màn hình (16:9 và 4:3); tự đẩy Hotbar lên tầng trên khi chiều ngang < 1040px.</summary>
     private void FitLayout()
     {
         Vector2 available = ((RectTransform)canvas.transform).rect.size;
@@ -650,6 +664,7 @@ public class ContractUI : MonoBehaviour
             available.x < 1040 ? 28 + 126 * panelFit + 24 + slotStrip.sizeDelta.y * slotsFit : 28 + slotStrip.sizeDelta.y * slotsFit);
     }
 
+    /// <summary>Cập nhật dữ liệu HUD theo thời gian thực: ví xu, sinh lực, khoảng cách rút lui, đạn/nạp đạn và viền chọn Hotbar 4 slot.</summary>
     private void RefreshHUD()
     {
         if (hudWalletValue != null && game != null && game.Progress != null)
@@ -726,6 +741,7 @@ public class ContractUI : MonoBehaviour
         return index switch { 0 => spriteIconPistol, 1 => spriteIconRifle, 2 => spriteIconBat, _ => spriteIconPotion };
     }
 
+    /// <summary>Cập nhật nội dung Menu/Shop/Map khi có thay đổi trạng thái (dùng Dirty-Checking 10 biến cache để tránh cấp phát chuỗi thừa).</summary>
     private void RefreshMenu()
     {
         var p = game.Progress; var state = game.State;
@@ -886,6 +902,7 @@ public class ContractUI : MonoBehaviour
         price.color = button.interactable ? Accent : Muted;
     }
 
+    /// <summary>Tự đảm bảo có EventSystem + InputSystemUIInputModule hợp lệ và tắt module input cũ để nút bấm luôn nhận click.</summary>
     private static void EnsureUIInput()
     {
         var events = EventSystem.current ?? Object.FindFirstObjectByType<EventSystem>() ?? new GameObject("ContractEventSystem", typeof(EventSystem)).GetComponent<EventSystem>();
@@ -911,6 +928,7 @@ public class ContractUI : MonoBehaviour
         var image = Rect(name, parent, position, size, anchor).gameObject.AddComponent<Image>();
         image.sprite = whiteSprite; image.color = color; image.raycastTarget = false; return image;
     }
+    /// <summary>Tạo ảnh Pixel Art dạng 9-Slice giữ nét viền khi phóng to; tắt raycastTarget để tối ưu GraphicRaycaster.</summary>
     private Image SlicedImage(Transform parent, string name, Sprite sprite, Color color, Vector2 position, Vector2 size, Vector2 anchor, float ppuMultiplier = 0.5f)
     {
         var image = Rect(name, parent, position, size, anchor).gameObject.AddComponent<UIImage>();
