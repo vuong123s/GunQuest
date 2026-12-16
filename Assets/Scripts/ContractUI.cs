@@ -15,13 +15,14 @@ using Object = UnityEngine.Object;
 public class ContractUI : MonoBehaviour
 {
     private static readonly Color Ink = new Color(.075f, .11f, .15f);
-    private static readonly Color Tile = new Color(.085f, .13f, .175f);
-    private static readonly Color Muted = new Color(.62f, .71f, .75f);
-    private static readonly Color Accent = new Color(1f, .68f, .26f);
-    private static readonly Color Mint = new Color(.36f, .86f, .72f);
-    private static readonly Color Line = new Color(.19f, .27f, .32f);
-    private static readonly Color White = new Color(.96f, .97f, .95f);
-    private static readonly Color Danger = new Color(1f, .38f, .32f);
+    private static readonly Color Tile = new Color(.09f, .135f, .18f);
+    private static readonly Color Muted = new Color(.84f, .88f, .91f);
+    private static readonly Color Cream = new Color(.98f, .95f, .88f);
+    private static readonly Color Accent = new Color(1f, .78f, .30f);
+    private static readonly Color Mint = new Color(.42f, .96f, .82f);
+    private static readonly Color Line = new Color(1f, .92f, .78f, .30f);
+    private static readonly Color White = new Color(1f, 1f, 1f);
+    private static readonly Color Danger = new Color(1f, .42f, .36f);
     private static readonly Vector2 TopLeft = new Vector2(0, 1);
 
     private ContractGame game;
@@ -68,7 +69,7 @@ public class ContractUI : MonoBehaviour
     private ContractGame.Phase menuPhase = (ContractGame.Phase)(-1);
     private int selectedMapIndex, lastSelectedMap = -1;
     private int lastCredits = -1, lastDamage = -1, lastMagazine = -1, lastCompleted = -1;
-    private int lastPotionCount = -1, lastPistolAmmo = -1, lastRifleAmmo = -1;
+    private int lastPotionCount = -1, lastPistolAmmo = -1, lastRifleAmmo = -1, lastCountdownSec = -1;
 
     /// <summary>Khởi tạo Canvas chuẩn 1280x720, nạp font tiếng Việt SDF + Sprite Pixel UI và dựng toàn bộ HUD & Menu.</summary>
     public void Initialize(ContractGame owner, PlayerHealth player)
@@ -146,23 +147,23 @@ public class ContractUI : MonoBehaviour
 
         boardBody = Group("BoardBody", shell);
 
-        var mission = SlicedImage(boardBody.transform, "MissionPaper", spritePanel, new Color(.95f, .94f, .90f), new Vector2(0, -112), new Vector2(700, 366), TopLeft, 0.5f);
-        SlicedImage(mission.transform, "MissionInset", spritePanelInset, new Color(1f, 1f, 1f, .55f), new Vector2(10, -10), new Vector2(680, 346), TopLeft, 0.5f);
+        var mission = SlicedImage(boardBody.transform, "MissionPaper", spritePanel, Color.white, new Vector2(0, -112), new Vector2(700, 366), TopLeft, 0.5f);
+        SlicedImage(mission.transform, "MissionInset", spritePanelInset, new Color(0.08f, 0.07f, 0.06f, 0.84f), new Vector2(10, -10), new Vector2(680, 346), TopLeft, 0.5f);
         missionStripe = Image(mission.transform, "StateStripe", Accent, new Vector2(10, -10), new Vector2(6, 346), TopLeft);
-        eyebrow = Label(mission.transform, "State", "", new Vector2(30, -18), new Vector2(640, 22), 15, new Color(.34f, .39f, .39f), true);
+        eyebrow = Label(mission.transform, "State", "", new Vector2(30, -18), new Vector2(640, 22), 15, Mint, true);
 
         map1Btn = ButtonAt(mission.transform, "Map1Select", "MAP 1: THUNG LŨNG LÁ ĐỎ", new Vector2(26, -42), new Vector2(318, 50), Tile, White, () => SelectMap(0), 16);
         map1BtnText = map1Btn.GetComponentInChildren<TMP_Text>();
         map2Btn = ButtonAt(mission.transform, "Map2Select", "MAP 2: ĐÈO BĂNG GIÁ", new Vector2(352, -42), new Vector2(318, 50), Tile, White, () => SelectMap(1), 16);
         map2BtnText = map2Btn.GetComponentInChildren<TMP_Text>();
 
-        missionTitle = Label(mission.transform, "MissionTitle", "", new Vector2(30, -100), new Vector2(644, 38), 26, Ink, true);
+        missionTitle = Label(mission.transform, "MissionTitle", "", new Vector2(30, -102), new Vector2(644, 38), 26, White, true);
         missionTitle.enableAutoSizing = true; missionTitle.fontSizeMin = 20; missionTitle.fontSizeMax = 26;
-        briefing = Label(mission.transform, "Briefing", "", new Vector2(30, -142), new Vector2(640, 118), 19, Ink);
-        Image(mission.transform, "Divider", new Color(.65f, .68f, .62f), new Vector2(30, -266), new Vector2(640, 1), TopLeft);
-        rewardCaption = Label(mission.transform, "RewardCaption", "", new Vector2(34, -280), new Vector2(335, 20), 14, new Color(.34f, .39f, .39f), true);
-        rewardValue = Label(mission.transform, "Reward", "", new Vector2(32, -300), new Vector2(270, 44), 30, Ink, true);
-        rewardHint = Label(mission.transform, "RewardHint", "", new Vector2(310, -288), new Vector2(360, 50), 16, new Color(.34f, .39f, .39f));
+        briefing = Label(mission.transform, "Briefing", "", new Vector2(30, -144), new Vector2(640, 118), 18, Cream);
+        Image(mission.transform, "Divider", Line, new Vector2(30, -268), new Vector2(640, 1), TopLeft);
+        rewardCaption = Label(mission.transform, "RewardCaption", "", new Vector2(34, -280), new Vector2(335, 20), 14, Muted, true);
+        rewardValue = Label(mission.transform, "Reward", "", new Vector2(32, -300), new Vector2(270, 44), 30, Accent, true);
+        rewardHint = Label(mission.transform, "RewardHint", "", new Vector2(310, -286), new Vector2(360, 54), 16, Cream);
 
         start = ButtonAt(boardBody.transform, "AcceptContract", "NHẬN NHIỆM VỤ   →", new Vector2(0, -496), new Vector2(700, 60), Accent, Ink, OnStartButtonClicked, 24);
         resume = ButtonAt(boardBody.transform, "Resume", "TIẾP TỤC LƯỢT SĂN   →", new Vector2(0, -496), new Vector2(700, 60), Accent, Ink, () => game.Resume(), 24);
@@ -178,7 +179,8 @@ public class ContractUI : MonoBehaviour
         upgradesGroup = Group("UpgradesGroup", shop.transform);
         damageUpgrade = UpgradeAt(upgradesGroup.transform, "DamageUpgrade", "SÁT THƯƠNG", -66, true, out damageValue, out damagePrice);
         magazineUpgrade = UpgradeAt(upgradesGroup.transform, "MagazineUpgrade", "BĂNG ĐẠN", -186, false, out magazineValue, out magazinePrice);
-        currentGear = Label(upgradesGroup.transform, "CurrentGear", "", new Vector2(24, -308), new Vector2(348, 64), 16, Muted);
+        var gearBox = SlicedImage(upgradesGroup.transform, "GearPlate", spritePanelInset, new Color(0.08f, 0.07f, 0.06f, 0.72f), new Vector2(24, -308), new Vector2(348, 66), TopLeft, 0.5f);
+        currentGear = Label(gearBox.transform, "CurrentGear", "", new Vector2(14, -10), new Vector2(320, 48), 16, Cream);
 
         suppliesGroup = Group("SuppliesGroup", shop.transform);
         buyPotionBtn = SupplyItemAt(suppliesGroup.transform, "BuyPotion", "BÌNH MÁU (+50 HP)", -70, spriteIconPotion, () => { game.BuyPotion(); Refresh(); }, out potionCountText, out potionPriceText);
@@ -189,7 +191,7 @@ public class ContractUI : MonoBehaviour
         summary = Group("RunSummary", side.transform);
         Label(summary.transform, "MissionCaption", "KHU VỰC ĐANG SĂN", new Vector2(24, -20), new Vector2(348, 22), 15, Mint, true);
         summaryMission = Label(summary.transform, "SummaryMission", "", new Vector2(24, -50), new Vector2(348, 72), 24, White, true);
-        summaryGear = Label(summary.transform, "SummaryGear", "", new Vector2(24, -130), new Vector2(348, 44), 18, Muted);
+        summaryGear = Label(summary.transform, "SummaryGear", "", new Vector2(24, -130), new Vector2(348, 44), 18, Cream);
         pausedRetry = ButtonAt(summary.transform, "RestartPaused", "CHƠI LẠI TỪ ĐẦU", new Vector2(24, -195), new Vector2(348, 48), Tile, White, () => game.Retry(), 18);
         board = ButtonAt(summary.transform, "ReturnToBoard", "VỀ BẢNG NHIỆM VỤ", new Vector2(24, -255), new Vector2(348, 48), Tile, White, () => game.ReturnToBoard(), 18);
 
@@ -535,7 +537,7 @@ public class ContractUI : MonoBehaviour
         float windowWidth = count * slotSize + (count - 1) * slotSpacing + 28f;
         slotStrip = SlicedImage(hud.transform, "WeaponInventoryWindow", spriteWindow != null ? spriteWindow : spritePanel, Color.white, new Vector2(-windowWidth * .5f, 136), new Vector2(windowWidth, 108f), new Vector2(.5f, 0), 0.5f).rectTransform;
 
-        hotbarTitle = Label(slotStrip, "InventoryTitle", "INVENTORY", new Vector2(0, -3), new Vector2(windowWidth, 20), 14, Ink, true);
+        hotbarTitle = Label(slotStrip, "InventoryTitle", "TRANG BỊ", new Vector2(0, -3), new Vector2(windowWidth, 20), 14, Ink, true);
         hotbarTitle.alignment = TextAlignmentOptions.Center;
 
         for (int i = 0; i < count; i++)
@@ -644,10 +646,22 @@ public class ContractUI : MonoBehaviour
             healthFill.color = hp / Mathf.Max(1, health.maxHealth) <= .25f ? new Color(1f, 0.25f, 0.25f) : Color.white;
         }
         bool extracting = game.State == ContractGame.Phase.Extracting;
-        objectiveTitle.text = extracting ? "RÚT LUI AN TOÀN" : game.MissionTitle;
-        objectiveBody.text = extracting ? "Quay về vòng xanh tại điểm xuất phát." : game.MissionObjective;
+        if (extracting)
+        {
+            objectiveTitle.text = game.ExtractionTitle;
+            objectiveBody.text = game.ExtractionObjective;
+        }
+        else
+        {
+            objectiveTitle.text = game.MissionTitle;
+            if (game.Mode == ContractGame.MissionMode.ClearAllAndExtract && game.TotalEnemies > 0)
+                objectiveBody.text = game.MissionObjective + "  <color=#FFD166>(" + game.DefeatedEnemies + "/" + game.TotalEnemies + ")</color>";
+            else
+                objectiveBody.text = game.MissionObjective;
+        }
         exitPanel.gameObject.SetActive(extracting);
-        if (extracting) exitText.text = game.ExitDistance <= 2.5f ? "[E]  NHẬN THƯỞNG" : Mathf.CeilToInt(game.ExitDistance) + " m  •  RÚT LUI";
+        if (extracting)
+            exitText.text = game.ExitDistance <= game.ExtractionRadius ? game.ExtractionPrompt : Mathf.CeilToInt(game.ExitDistance) + " m  •  " + game.ExtractionHudTag;
         if (weapons == null || weapons.Current == null) return;
         var weapon = weapons.Current;
         weaponName.text = weapon.label.ToUpperInvariant();
@@ -731,30 +745,37 @@ public class ContractUI : MonoBehaviour
         int curPistol = weapons != null ? weapons.PistolReserve : p.pistolAmmoReserve;
         int curRifle = weapons != null ? weapons.RifleReserve : p.rifleAmmoReserve;
 
+        int curCountdown = won ? Mathf.CeilToInt(game.TransitionRemainingTime) : -1;
         if (menuPhase == state && lastCredits == p.credits && lastDamage == p.damageLevel &&
             lastMagazine == p.magazineLevel && lastCompleted == p.completedContracts &&
             lastPotionCount == curPotion &&
             lastPistolAmmo == curPistol && lastRifleAmmo == curRifle &&
-            lastTabSupplies == showingSuppliesTab && lastSelectedMap == selectedMapIndex) return;
+            lastTabSupplies == showingSuppliesTab && lastSelectedMap == selectedMapIndex &&
+            lastCountdownSec == curCountdown) return;
 
         menuPhase = state; lastCredits = p.credits; lastDamage = p.damageLevel;
         lastMagazine = p.magazineLevel; lastCompleted = p.completedContracts;
         lastPotionCount = curPotion;
         lastPistolAmmo = curPistol; lastRifleAmmo = curRifle;
         lastTabSupplies = showingSuppliesTab; lastSelectedMap = selectedMapIndex;
+        lastCountdownSec = curCountdown;
 
         start.gameObject.SetActive(isBoard);
         resume.gameObject.SetActive(isPaused);
         retry.gameObject.SetActive(!isBoard && !isPaused);
+
+        string nextMapDisplay = game.NextSceneName == "IceboundPass"
+            ? "ĐÈO BĂNG GIÁ"
+            : game.NextSceneName == "AutumnValley" ? "THUNG LŨNG LÁ ĐỎ" : "MÀN TIẾP THEO";
 
         var retryTxt = retry.GetComponentInChildren<TMP_Text>();
         if (retryTxt != null)
         {
             if (won)
             {
-                string nextName = !string.IsNullOrEmpty(game.NextSceneName) ? "ĐÈO BĂNG (ICEBOUND PASS)" : "MÀN TIẾP THEO";
-                int secs = Mathf.CeilToInt(game.TransitionRemainingTime);
-                retryTxt.text = secs > 0 ? $"QUA MÀN: {nextName} ({secs}s)   →  [ENTER]" : $"QUA MÀN: {nextName}   →  [ENTER]";
+                retryTxt.text = curCountdown > 0
+                    ? $"QUA MÀN: {nextMapDisplay} ({curCountdown}s)   →  [ENTER]"
+                    : $"QUA MÀN: {nextMapDisplay}   →  [ENTER]";
             }
             else retryTxt.text = "CHƠI LẠI NHIỆM VỤ NÀY   →  [ENTER]";
         }
@@ -793,20 +814,21 @@ public class ContractUI : MonoBehaviour
 
             if (isMap1)
             {
-                missionTitle.text = "THUNG LŨNG LÁ ĐỎ" + (isCurrent ? "  <size=18><color=#2A9D8F>(BẢN ĐỒ HIỆN TẠI)</color></size>" : "");
-                briefing.text = "Theo đường đất qua cầu phía tây hoặc đi vòng qua cầu phía đông.\nHạ quái laser tại trại cờ đỏ, rồi quay về vòng xanh ở trại xuất phát.";
+                missionTitle.text = "THUNG LŨNG LÁ ĐỎ" + (isCurrent ? "  <size=17><color=#6BFFCF>(BẢN ĐỒ HIỆN TẠI)</color></size>" : "");
+                briefing.text = "Nhiệm vụ: Quét sạch toàn bộ quái vật trong thung lũng rừng thu.\nHạ hết toàn bộ kẻ địch để mở vòng rút lui xanh lá tại trại xuất phát phía nam.";
                 rewardValue.text = "300 <size=22>xu</size>";
+                rewardHint.text = isCurrent ? "Tiêu diệt hết quái và rút lui.\nThưởng chỉ nhận khi về vòng xanh." : "Nhấn [ENTER] hoặc bấm nút\ndưới để nạp bản đồ này.";
             }
             else
             {
-                missionTitle.text = "ĐÈO BĂNG GIÁ (ICEBOUND)" + (isCurrent ? "  <size=18><color=#2A9D8F>(BẢN ĐỒ HIỆN TẠI)</color></size>" : "");
-                briefing.text = "Băng qua hồ đóng băng hoặc theo đường tuyết ven núi phía đông.\nHạ quái vật chỉ huy tại tiền đồn băng, rồi quay về vòng xanh ở làng xuất phát.";
+                missionTitle.text = "ĐÈO BĂNG GIÁ" + (isCurrent ? "  <size=17><color=#6BFFCF>(BẢN ĐỒ HIỆN TẠI)</color></size>" : "");
+                briefing.text = "Nhiệm vụ: Đột phá bãi tuyết lên tiền đồn phía bắc và đánh bại Boss Laser.\nKhi Boss bị hạ, cột sáng hoàn thành sẽ hiện ngay tại tiền đồn — nhấn [E] để hoàn tất.";
                 rewardValue.text = "350 <size=22>xu</size>";
+                rewardHint.text = isCurrent ? "Đánh bại Boss Laser chỉ huy.\nBước vào cột sáng hiện ra để hoàn thành." : "Nhấn [ENTER] hoặc bấm nút\ndưới để nạp bản đồ này.";
             }
 
             missionStripe.color = Accent;
             rewardCaption.text = "THƯỞNG HOÀN THÀNH";
-            rewardHint.text = isCurrent ? "Hạ mục tiêu. Rút lui an toàn.\nThưởng chỉ được nhận khi trở về." : "Nhấn [ENTER] hoặc bấm nút\ndưới để nạp bản đồ này.";
 
             var startTxt = start.GetComponentInChildren<TMP_Text>();
             if (startTxt != null)
@@ -824,13 +846,13 @@ public class ContractUI : MonoBehaviour
             briefing.text = isPaused
                 ? game.MissionTitle + "\nTiếp tục khi bạn đã sẵn sàng. Lượt săn và quá trình nạp đạn đang tạm dừng."
                 : won
-                    ? "Mục tiêu đã bị tiêu diệt và bạn đã rút lui an toàn!\nĐang chuẩn bị tiến vào " + (!string.IsNullOrEmpty(game.NextSceneName) ? "ĐÈO BĂNG GIÁ (Icebound Pass)" : "màn tiếp theo") + ".\nNhấn [ENTER] hoặc bấm nút bên dưới để chuyển màn ngay."
+                    ? "Bạn đã hoàn thành xuất sắc nhiệm vụ!\nĐang chuẩn bị tiến vào " + nextMapDisplay + ".\nNhấn [ENTER] hoặc bấm nút bên dưới để chuyển màn ngay."
                     : (string.IsNullOrEmpty(game.FailureReason) ? "Bạn đã bị hạ. Chuẩn bị lại trang bị và thử sức một lần nữa." : game.FailureReason);
             missionStripe.color = won ? Mint : (!isBoard && !isPaused ? Danger : Accent);
             rewardCaption.text = won ? "PHẦN THƯỞNG ĐÃ LƯU" : !isBoard && !isPaused ? "PHẦN THƯỞNG NHẬN ĐƯỢC" : "THƯỞNG HOÀN THÀNH";
             rewardValue.text = (!isBoard && !isPaused && !won ? "0" : game.Reward.ToString()) + " <size=22>xu</size>";
-            rewardHint.text = won ? "Rút lui thành công.\nTiến vào Icebound Pass." : !isBoard && !isPaused
-                ? "Chết sẽ không nhận thưởng.\nBạn có thể thử lại nhiệm vụ." : "Hạ mục tiêu. Rút lui an toàn.\nThưởng chỉ được nhận khi trở về.";
+            rewardHint.text = won ? $"Hoàn thành xuất sắc.\nTiến vào {nextMapDisplay}." : !isBoard && !isPaused
+                ? "Chết sẽ không nhận thưởng.\nBạn có thể thử lại nhiệm vụ." : "Hạ mục tiêu và hoàn tất.\nThưởng lưu tự động.";
         }
         currentGear.text = "ĐANG DÙNG  +" + p.damageLevel * 10 + "% sát thương\nBăng đạn Lv." + p.magazineLevel;
         summaryMission.text = game.MissionTitle;

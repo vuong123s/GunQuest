@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -5,41 +6,66 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// Bộ điều phối vòng lặp nhiệm vụ (Game Loop Singleton) theo máy trạng thái 6 pha:
 /// Board -> Hunting -> Extracting -> Won / Lost / Paused.
-/// Chạy sớm nhất trong Scene (DefaultExecutionOrder -200) để quản lý thời gian, khóa chuột, mua đồ và chuyển màn.
+/// Hỗ trợ 2 chế độ nhiệm vụ khác nhau cho 2 bản đồ:
+/// - ClearAllAndExtract (Map 1): Tiêu diệt toàn bộ quái vật rồi rút lui về trại xuất phát.
+/// - BossAndClaimBeacon (Map 2): Đánh bại Boss chỉ huy để mở vị trí hoàn thành nhiệm vụ ngay tại tiền đồn.
 /// </summary>
 [DefaultExecutionOrder(-200)]
 public class ContractGame : MonoBehaviour
 {
     public enum Phase { Board, Hunting, Extracting, Paused, Won, Lost }
+    public enum MissionMode { ClearAllAndExtract, BossAndClaimBeacon }
+
     public static ContractGame Instance { get; private set; }
     // Cờ toàn cục khóa mọi thao tác bắn/di chuyển/AI khi đang ở ngoài pha chiến đấu
     public static bool ControlsAllowed => Instance == null || Instance.IsPlaying;
     // Biến tĩnh sống qua lần LoadScene để Retry() nhảy thẳng vào pha Hunting mà không dừng ở Bảng nhiệm vụ
     private static bool acceptOnLoad;
+
+    [Header("Mission Mode")]
+    [SerializeField] private MissionMode missionMode = MissionMode.ClearAllAndExtract;
     [SerializeField] private EnemyHealth contractTarget;
     [SerializeField] private Transform extractionPoint;
     [SerializeField] private GameObject extractionMarker;
-    [SerializeField] private int reward = 200;
+    [SerializeField] private int reward = 300;
     [SerializeField] private float extractionRadius = 2.5f;
-    [Header("Mission")]
-    [SerializeField] private string missionTitle = "DỌN SẠCH KHU TRẠI";
-    [SerializeField, TextArea(2, 4)] private string missionBriefing = "Săn quái laser, sau đó quay về vòng xanh ở điểm xuất phát.";
-    [SerializeField, TextArea(2, 4)] private string missionObjective = "Tiêu diệt quái laser trong khu trại.";
+
+    [Header("Mission Texts")]
+    [SerializeField] private string missionTitle = "QUÉT SẠCH THUNG LŨNG";
+    [SerializeField, TextArea(2, 4)] private string missionBriefing = "Tiêu diệt toàn bộ quái vật trong thung lũng, sau đó quay về vòng xanh ở trại xuất phát.";
+    [SerializeField, TextArea(2, 4)] private string missionObjective = "Tiêu diệt toàn bộ quái vật trong thung lũng.";
+    [SerializeField] private string extractionTitle = "RÚT LUI AN TOÀN";
+    [SerializeField] private string extractionObjective = "Quay về vòng xanh tại trại xuất phát và nhấn [E].";
+    [SerializeField] private string extractionHudTag = "RÚT LUI";
+    [SerializeField] private string extractionPrompt = "[E]  NHẬN THƯỞNG";
+
     [Header("Progression")]
     [SerializeField] private string nextSceneName = "IceboundPass";
     [SerializeField] private float autoTransitionDelay = 5f;
+
     public Phase State { get; private set; }
+    public MissionMode Mode => missionMode;
     public ContractProgress Progress { get; private set; }
     public bool IsPlaying => State == Phase.Hunting || State == Phase.Extracting;
     public float ExitDistance => player != null && extractionPoint != null
         ? Vector3.Distance(player.transform.position, extractionPoint.position) : float.PositiveInfinity;
+    public float ExtractionRadius => extractionRadius;
     public string FailureReason { get; private set; }
     public int Reward => reward;
     public string MissionTitle => missionTitle;
     public string MissionBriefing => missionBriefing;
     public string MissionObjective => missionObjective;
+    public string ExtractionTitle => extractionTitle;
+    public string ExtractionObjective => extractionObjective;
+    public string ExtractionHudTag => extractionHudTag;
+    public string ExtractionPrompt => extractionPrompt;
     public string NextSceneName => nextSceneName;
     public float TransitionRemainingTime => Mathf.Max(0f, transitionTimer);
+
+    // Thống kê tiến độ tiêu diệt quái cho chế độ ClearAllAndExtract
+    public int TotalEnemies => trackedEnemies.Count;
+    public int DefeatedEnemies => defeatedEnemies;
+
     public event System.Action<int> CreditsAdded;
 
     /// <summary>Cộng tiền xu (khi nhặt xu quái rơi), lưu đĩa ngay và bắn sự kiện cho HUD hiện popup.</summary>
@@ -50,6 +76,9 @@ public class ContractGame : MonoBehaviour
         Progress.Save();
         CreditsAdded?.Invoke(amount);
     }
+
+    private readonly List<EnemyHealth> trackedEnemies = new List<EnemyHealth>();
+    private int defeatedEnemies;
     private Phase resumePhase;
     private PlayerHealth player;
     private InputManager input;
@@ -71,7 +100,23 @@ public class ContractGame : MonoBehaviour
     {
         player = Object.FindFirstObjectByType<PlayerHealth>();
         input = player != null ? player.GetComponent<InputManager>() : null;
-        if (contractTarget != null) contractTarget.Died += OnTargetDied;
+
+        trackedEnemies.Clear();
+        defeatedEnemies = 0;
+        var allEnemies = Object.FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None);
+        foreach (var e in allEnemies)
+        {
+            if (e == null) continue;
+            trackedEnemies.Add(e);
+            e.Died += OnEnemyDied;
+        }
+        // Bảo đảm contractTarget luôn được lắng nghe kể cả khi nó không nằm trong danh sách FindObjectsByType
+        if (contractTarget != null && !trackedEnemies.Contains(contractTarget))
+        {
+            trackedEnemies.Add(contractTarget);
+            contractTarget.Died += OnEnemyDied;
+        }
+
         var weapons = player != null ? player.GetComponent<PlayerWeapons>() : null;
         if (weapons != null) weapons.SyncPurchase(Progress);
         ui = gameObject.AddComponent<ContractUI>();
@@ -116,9 +161,9 @@ public class ContractGame : MonoBehaviour
         }
         if (!IsPlaying) return;
         if (player == null || player.IsDead) { Fail("Bạn đã bị hạ. Thử lại nhiệm vụ."); return; }
-        if (State == Phase.Hunting && contractTarget == null)
+        if (State == Phase.Hunting && missionMode == MissionMode.BossAndClaimBeacon && contractTarget == null)
         {
-            Fail("Không tìm thấy mục tiêu nhiệm vụ."); return;
+            Fail("Không tìm thấy Boss mục tiêu."); return;
         }
         if (State == Phase.Extracting && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
             TryExtract();
@@ -144,7 +189,7 @@ public class ContractGame : MonoBehaviour
             SetPhase(resumePhase);
             return;
         }
-        if (player == null || contractTarget == null || extractionPoint == null)
+        if (player == null || extractionPoint == null || (missionMode == MissionMode.BossAndClaimBeacon && contractTarget == null))
         {
             Fail("Nhiệm vụ chưa được cấu hình đầy đủ."); return;
         }
@@ -152,13 +197,26 @@ public class ContractGame : MonoBehaviour
         SetPhase(Phase.Hunting);
     }
 
-    /// <summary>Callback lắng nghe sự kiện Boss mục tiêu chết -> kích hoạt vòng tròn rút lui xanh lá.</summary>
-    private void OnTargetDied(EnemyHealth target)
+    /// <summary>Xử lý mỗi khi một quái vật bị hạ theo đúng luật của chế độ nhiệm vụ hiện tại.</summary>
+    private void OnEnemyDied(EnemyHealth enemy)
     {
-        if (State == Phase.Hunting && target == contractTarget) SetPhase(Phase.Extracting);
+        defeatedEnemies = Mathf.Min(trackedEnemies.Count, defeatedEnemies + 1);
+        if (State != Phase.Hunting) return;
+
+        if (missionMode == MissionMode.ClearAllAndExtract)
+        {
+            if (trackedEnemies.Count > 0 && defeatedEnemies >= trackedEnemies.Count)
+                SetPhase(Phase.Extracting);
+        }
+        else if (missionMode == MissionMode.BossAndClaimBeacon)
+        {
+            // Đánh bại Boss mục tiêu -> kích hoạt ngay vị trí hoàn thành nhiệm vụ (Beacon + vòng sáng)
+            if (enemy == contractTarget)
+                SetPhase(Phase.Extracting);
+        }
     }
 
-    /// <summary>Kiểm tra người chơi đứng trong bán kính 2.5m tại điểm rút lui để trao thưởng, lưu tiến trình và đếm ngược qua màn.</summary>
+    /// <summary>Kiểm tra người chơi đứng trong bán kính hoàn thành để trao thưởng, lưu tiến trình và đếm ngược qua màn.</summary>
     public void TryExtract()
     {
         if (State != Phase.Extracting || player == null || player.IsDead || ExitDistance > extractionRadius) return;
@@ -224,7 +282,7 @@ public class ContractGame : MonoBehaviour
     public bool BuyPotion() => State == Phase.Board && ApplyPurchase(Progress.TryBuyPotion());
 
     private void Fail(string reason) { FailureReason = reason; SetPhase(Phase.Lost); }
-    /// <summary>Điểm chuyển pha duy nhất: đồng bộ Time.timeScale, khóa/mở chuột, InputManager, vòng rút lui và UI.</summary>
+    /// <summary>Điểm chuyển pha duy nhất: đồng bộ Time.timeScale, khóa/mở chuột, InputManager, điểm hoàn thành và UI.</summary>
     private void SetPhase(Phase phase)
     {
         State = phase;
@@ -239,7 +297,9 @@ public class ContractGame : MonoBehaviour
     private void OnDestroy()
     {
         if (transitionRoutine != null) { StopCoroutine(transitionRoutine); transitionRoutine = null; }
-        if (contractTarget != null) contractTarget.Died -= OnTargetDied;
+        foreach (var e in trackedEnemies)
+            if (e != null) e.Died -= OnEnemyDied;
+        trackedEnemies.Clear();
         if (Instance != this) return;
         Instance = null;
         Time.timeScale = 1;
