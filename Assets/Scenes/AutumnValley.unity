@@ -20483,18 +20483,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9f4add77dd12ac64b942e274c76df5c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ContractGame
+  missionMode: 0
   contractTarget: {fileID: 838279185}
   extractionPoint: {fileID: 838629513}
   extractionMarker: {fileID: 282668812}
   reward: 300
   extractionRadius: 2.5
-  missionTitle: "THUNG L\u0168NG L\xC1 \u0110\u1ECE"
-  missionBriefing: "Theo \u0111\u01B0\u1EDDng \u0111\u1EA5t qua c\u1EA7u ph\xEDa
-    t\xE2y ho\u1EB7c \u0111i v\xF2ng qua c\u1EA7u ph\xEDa \u0111\xF4ng.\nH\u1EA1
-    qu\xE1i laser t\u1EA1i tr\u1EA1i c\u1EDD \u0111\u1ECF, r\u1ED3i quay v\u1EC1
-    v\xF2ng xanh \u1EDF tr\u1EA1i xu\u1EA5t ph\xE1t."
-  missionObjective: "V\u01B0\u1EE3t su\u1ED1i, h\u1EA1 qu\xE1i laser t\u1EA1i tr\u1EA1i
-    ph\xEDa b\u1EAFc."
+  missionTitle: "QU\xC9T S\u1EA0CH THUNG L\u0168NG"
+  missionBriefing: "Ti\xEAu di\u1EC7t to\xE0n b\u1ED9 qu\xE1i v\u1EADt trong thung
+    l\u0169ng r\u1EEBng thu, sau \u0111\xF3 quay v\u1EC1 v\xF2ng xanh \u1EDF tr\u1EA1i
+    xu\u1EA5t ph\xE1t."
+  missionObjective: "Ti\xEAu di\u1EC7t to\xE0n b\u1ED9 qu\xE1i v\u1EADt trong thung
+    l\u0169ng"
+  extractionTitle: "R\xDAT LUI AN TO\xC0N"
+  extractionObjective: "Quay v\u1EC1 v\xF2ng xanh t\u1EA1i tr\u1EA1i xu\u1EA5t ph\xE1t
+    v\xE0 nh\u1EA5n [E]."
+  extractionHudTag: "R\xDAT LUI"
+  extractionPrompt: "[E]  NH\u1EACN TH\u01AF\u1EDENG"
   nextSceneName: IceboundPass
   autoTransitionDelay: 5
 --- !u!4 &1838537797
