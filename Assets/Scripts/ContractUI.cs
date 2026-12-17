@@ -42,6 +42,7 @@ public class ContractUI : MonoBehaviour
     private GameObject hud, menu, shop, summary, boardBody, settingsPanel, aboutDialog, upgradesGroup, suppliesGroup;
     private bool boardSettingsOpen, showingSuppliesTab, lastTabSupplies;
     public bool IsAboutOpen => aboutDialog != null && aboutDialog.activeSelf;
+    public bool IsBoardOverlayOpen => IsAboutOpen || boardSettingsOpen;
 
     private Slider masterSlider, sensSlider, fovSlider;
     private TMP_Text masterValText, sensValText, fovValText, invertYText, fullscreenText, pauseHeaderBadge;
@@ -946,6 +947,7 @@ public class ContractUI : MonoBehaviour
         var image = SlicedImage(parent, name, spriteBtnNormal, color, position, size, TopLeft, 0.5f);
         image.raycastTarget = true;
         var button = image.gameObject.AddComponent<Button>(); button.targetGraphic = image;
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
         var colors = button.colors; colors.normalColor = Color.white; colors.highlightedColor = new Color(1.15f, 1.15f, 1.15f);
         colors.pressedColor = new Color(.75f, .75f, .75f); colors.selectedColor = colors.highlightedColor;
         colors.disabledColor = new Color(.5f, .5f, .5f, .7f); colors.fadeDuration = .05f; button.colors = colors;

@@ -137,17 +137,20 @@ public class ContractGame : MonoBehaviour
                 else if ((State == Phase.Board || State == Phase.Lost || State == Phase.Won) && ui != null) ui.ToggleSettingsFromBoard();
             }
 
-            // Nhấn phím Enter (hoặc NumpadEnter) để mở / quay lại Bảng Nhiệm Vụ (Board) bất kỳ lúc nào
-            if (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.numpadEnterKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame)
+            // Nhấn phím Enter (hoặc NumpadEnter) để mở Bảng Nhiệm Vụ (Board) khi đang chơi;
+            // Phím Space chỉ dùng xác nhận trên màn hình giao diện (Board/Won/Lost), tuyệt đối không mở Board khi đang chơi để tránh trùng phím Nhảy
+            bool enterPressed = Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.numpadEnterKey.wasPressedThisFrame;
+            bool spacePressed = Keyboard.current.spaceKey.wasPressedThisFrame;
+            if (IsPlaying && enterPressed)
             {
-                if (IsPlaying)
+                OpenBoardFromGameplay();
+            }
+            else if (!IsPlaying && (enterPressed || spacePressed))
+            {
+                if (State == Phase.Board)
                 {
-                    OpenBoardFromGameplay();
-                }
-                else if (State == Phase.Board)
-                {
-                    if (ui != null) ui.OnStartButtonClicked();
-                    else AcceptContract();
+                    if (ui != null && !ui.IsBoardOverlayOpen) ui.OnStartButtonClicked();
+                    else if (ui == null) AcceptContract();
                 }
                 else if (State == Phase.Won)
                 {
@@ -290,6 +293,8 @@ public class ContractGame : MonoBehaviour
         Cursor.lockState = IsPlaying ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !IsPlaying;
         if (input != null) input.enabled = IsPlaying;
+        if (IsPlaying && UnityEngine.EventSystems.EventSystem.current != null)
+            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
         if (extractionMarker != null) extractionMarker.SetActive(phase == Phase.Extracting);
         if (ui != null) ui.Refresh();
     }
